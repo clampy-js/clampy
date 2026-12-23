@@ -4,6 +4,7 @@
     "module": "esnext",
     "outDir": ".vite",
     "declaration": false,
-    "sourceMap": true
+    "sourceMap": true,
+    "inlineSources": true
   }
 }

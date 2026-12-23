@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import remapping from "@jridgewell/remapping"
 import { defineConfig } from "vite"
 
 const root = path.dirname(fileURLToPath(import.meta.url))
@@ -15,6 +16,21 @@ function emitNodeEsm() {
       const esMap = `${esModule}.map`
       const nodeMap = `${nodeModule}.map`
 
+      for (const outputName of ["clampy.es5.js", "clampy.umd.js"]) {
+        const outputMap = path.join(outDir, `${outputName}.map`)
+        if (!fs.existsSync(outputMap)) {
+          continue
+        }
+        const map = JSON.parse(fs.readFileSync(outputMap, "utf8"))
+        const inputMap = JSON.parse(fs.readFileSync(path.join(root, ".vite/clampy.js.map"), "utf8"))
+        const remapped = remapping(map, (source) => {
+          const normalized = source.replaceAll("\\", "/")
+          return normalized.endsWith("/.vite/clampy.js") ? inputMap : null
+        })
+        remapped.file = outputName
+        fs.writeFileSync(outputMap, JSON.stringify(remapped))
+      }
+
       if (!fs.existsSync(esModule)) {
         return
       }
@@ -25,6 +41,10 @@ function emitNodeEsm() {
         const map = JSON.parse(fs.readFileSync(esMap, "utf8"))
         map.file = "clampy.mjs"
         fs.writeFileSync(nodeMap, JSON.stringify(map))
+      }
+      const types = path.join(root, "dist/types/clampy.d.ts")
+      if (fs.existsSync(types)) {
+        fs.copyFileSync(types, path.join(outDir, "clampy.d.ts"))
       }
     },
   }
@@ -37,6 +57,13 @@ export default defineConfig({
     emptyOutDir: false,
     sourcemap: true,
     minify: false,
+    rolldownOptions: {
+      output: {
+        generatedCode: {
+          symbols: false,
+        },
+      },
+    },
     lib: {
       entry: path.resolve(root, ".vite/clampy.js"),
       name: "clampy",

@@ -21,6 +21,9 @@
       "default": "./dist/clampy.umd.js"
     },
     "./package.json": "./package.json",
+    "./dist/lib/clampy": "./dist/lib/clampy.js",
+    "./dist/clampy.umd": "./dist/clampy.umd.js",
+    "./dist/clampy.es5": "./dist/clampy.es5.js",
     "./*": "./*"
   },
   "files": [
@@ -75,6 +78,7 @@
     }
   },
   "devDependencies": {
+    "@jridgewell/remapping": "^2.3.5",
     "@playwright/test": "^1.66.1",
     "@types/jest": "^30.0.0",
     "jest": "^30.5.2",
