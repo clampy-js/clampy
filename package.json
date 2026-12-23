@@ -23,50 +23,21 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=6.0.0"
+    "node": ">=18.0.0"
   },
   "scripts": {
-    "lint": "tslint -t codeFrame 'src/**/*.ts' 'test/**/*.ts'",
-    "prebuild": "rimraf dist",
-    "build": "tsc --module commonjs --outDir dist/lib && rollup -c rollup.config.ts && typedoc --out dist/docs --target es6 --theme minimal --mode file src",
-    "start": "tsc-watch --onSuccess \"rollup -c\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "npm run typecheck",
+    "prebuild": "node tools/clean.js",
+    "build": "tsc --module commonjs --outDir dist/lib && rollup -c rollup.config.mjs && typedoc --out dist/docs --entryPoints src/clampy.ts",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:prod": "npm run lint && npm run test -- --coverage --no-cache",
-    "deploy-docs": "ts-node tools/gh-pages-publish",
-    "report-coverage": "cat ./coverage/lcov.info | coveralls",
-    "commit": "git-cz",
-    "semantic-release": "semantic-release",
-    "semantic-release-prepare": "ts-node tools/semantic-release-prepare",
-    "precommit": "lint-staged",
-    "prepush": "npm run test:prod && npm run build",
-    "commitmsg": "validate-commit-msg",
-    "travis-deploy-once": "travis-deploy-once"
-  },
-  "lint-staged": {
-    "{src,test}/**/*.ts": [
-      "prettier --write --no-semi",
-      "git add"
-    ]
-  },
-  "config": {
-    "commitizen": {
-      "path": "node_modules/cz-conventional-changelog"
-    },
-    "validate-commit-msg": {
-      "types": "conventional-commit-types",
-      "helpMessage": "Use \"npm run commit\" instead, we use conventional-changelog format :) (https://github.com/commitizen/cz-cli)"
-    }
+    "test:prod": "npm run typecheck && npm run test -- --coverage --no-cache",
+    "prepush": "npm run test:prod && npm run build"
   },
   "jest": {
-    "globals": {
-      "__TS_CONFIG__": {
-        "module": "commonjs"
-      }
-    },
-    "transform": {
-      ".(ts|tsx)": "<rootDir>/node_modules/ts-jest/preprocessor.js"
-    },
+    "preset": "ts-jest",
+    "testEnvironment": "node",
     "testRegex": "(/__tests__/.*|\\.(test|spec))\\.(ts|tsx|js)$",
     "moduleFileExtensions": [
       "ts",
@@ -84,40 +55,16 @@
         "lines": 0,
         "statements": 0
       }
-    },
-    "testURL": "http://localhost/"
+    }
   },
   "devDependencies": {
-    "@types/jest": "~22.0.0",
-    "@types/lodash": "4.14.121",
-    "@types/node": "~9.3.0",
-    "colors": "~1.1.2",
-    "commitizen": "~2.9.6",
-    "coveralls": "~3.0.0",
-    "cross-env": "~5.1.3",
-    "cz-conventional-changelog": "~2.0.0",
-    "husky": "~0.14.0",
-    "jest": "~22.0.2",
-    "lint-staged": "~6.0.0",
-    "lodash.camelcase": "4.3.0",
-    "prettier": "~1.10.2",
-    "prompt": "~1.0.0",
-    "replace-in-file": "~3.0.0-beta.2",
-    "rimraf": "~2.6.1",
-    "rollup": "~0.54.0",
-    "rollup-plugin-commonjs": "~8.0.2",
-    "rollup-plugin-node-resolve": "~3.0.2",
-    "rollup-plugin-sourcemaps": "~0.4.2",
-    "rollup-plugin-typescript2": "~0.10.0",
-    "semantic-release": "~12.2.2",
-    "travis-deploy-once": "~4.3.1",
-    "ts-jest": "~22.0.0",
-    "ts-node": "~4.1.0",
-    "tslint": "~5.9.1",
-    "tslint-config-prettier": "~1.1.0",
-    "tslint-config-standard": "~7.0.0",
-    "typedoc": "~0.9.0",
-    "typescript": "~2.6.2",
-    "validate-commit-msg": "~2.12.2"
+    "@rollup/plugin-typescript": "^12.4.0",
+    "@types/jest": "^30.0.0",
+    "jest": "^30.5.2",
+    "rollup": "^4.71.1",
+    "ts-jest": "^29.4.15",
+    "tslib": "^2.9.1",
+    "typedoc": "^0.28.20",
+    "typescript": "^6.0.3"
   }
 }
