@@ -21,13 +21,14 @@
         <p>Quisque pellentesque dui sit amet nisl sollicitudin faucibus. Ut est mauris, vestibulum ullamcorper feugiat consectetur, ullamcorper eu lorem. Mauris congue convallis felis sit amet scelerisque. Etiam sed sodales orci. Ut porta massa commodo turpis dictum suscipit. Quisque sit amet metus eget arcu lacinia pellentesque. Aliquam aliquam tortor nec odio tempus non pharetra ipsum ultricies. Aenean pretium tristique orci vitae tempus. Sed vitae quam ut felis aliquam blandit nec et odio. Mauris at magna odio, at mattis risus. Phasellus eu enim mi, sit amet hendrerit est. Integer egestas consectetur blandit. Etiam odio nibh, fermentum non venenatis nec, dictum vel ligula. Quisque rutrum imperdiet arcu at ultricies. Integer in diam ut elit euismod posuere et id sapien. Cras ligula leo, hendrerit vitae sagittis nec, commodo sed lacus. In aliquam pretium mauris sed ullamcorper. Phasellus fermentum iaculis massa ac condimentum. Ut nisl turpis, vulputate in rhoncus sed,</p>
         <ul><li>elementum eget</li><li>massa. Sed a diam</li><li>dui, in <a href="#">iaculis felis.</a></li></ul>
     </div>
-    <script src="../dist/clampy.umd.js"></script>
-    <script>
+    <script type="module">
+        import { clamp } from "/src/clampy.ts";
+
         var header = document.getElementsByTagName('body')[0].getElementsByTagName('h1')[0],
             paragraph = document.getElementsByTagName('body')[0].getElementsByTagName('div')[0];
           
-        var headerClamped = clampy.clamp(header);
-        var paragraphClamped = clampy.clamp(paragraph, {clamp: 10});
+        var headerClamped = clamp(header);
+        var paragraphClamped = clamp(paragraph, {clamp: 10});
         console.log("headerClamped.original", headerClamped.original);
         console.log("headerClamped.clamped", headerClamped.clamped);
         console.log("paragraphClamped.original", paragraphClamped.original);
