@@ -33,11 +33,12 @@ async function checkPackageMetadata(fixture, packageName) {
   const packageDir = join(fixture, "node_modules", ...packageName.split("/"))
   const metadata = JSON.parse(await readFile(join(packageDir, "package.json"), "utf8"))
 
-  if (metadata.main !== "dist/clampy.umd.js") {
-    throw new Error(`legacy UMD main must be dist/clampy.umd.js (found ${metadata.main ?? "missing"})`)
+  if (metadata.main !== "dist/clampy.umd.js" || metadata.module !== "dist/clampy.es5.js") {
+    throw new Error("package must preserve the legacy UMD and ESM entry points")
   }
   await assertFile(packageDir, metadata.main, "main")
   await assertFile(packageDir, metadata.module, "module")
+  await assertFile(packageDir, "dist/clampy.d.ts", "legacy declaration")
 
   const declarationEntry = metadata.types ?? metadata.typings
   const declarationPaths = Array.isArray(declarationEntry) ? declarationEntry : [declarationEntry]
@@ -50,7 +51,7 @@ async function checkPackageMetadata(fixture, packageName) {
 
   const umdPath = join(packageDir, metadata.main)
   const umdSource = await readFile(umdPath, "utf8")
-  const legacyGlobal = {}
+  const legacyGlobal = { Symbol: undefined }
   vm.runInNewContext(umdSource, legacyGlobal, { filename: umdPath })
   if (typeof legacyGlobal.clampy?.clamp !== "function") {
     throw new Error("legacy UMD bundle does not expose the clampy global API")
@@ -112,7 +113,14 @@ async function checkConsumers(fixture, packageName) {
   const cjsConsumer = join(fixture, "runtime.cjs")
   await writeFile(
     cjsConsumer,
-    `const api = require(${JSON.stringify(packageName)})\nif (typeof api.clamp !== "function" || typeof api.ClampOptions !== "function" || typeof api.ClampResponse !== "function") throw new Error("named CommonJS exports are missing")\n`,
+    `const name = ${JSON.stringify(packageName)}
+for (const path of [name, name + "/dist/clampy.umd", name + "/dist/lib/clampy"]) {
+  const api = require(path)
+  if (typeof api.clamp !== "function" || typeof api.ClampOptions !== "function" || typeof api.ClampResponse !== "function") {
+    throw new Error("named CommonJS exports are missing from " + path)
+  }
+}
+`,
     "utf8"
   )
   execFileSync(process.execPath, [cjsConsumer], { cwd: fixture, stdio: "inherit" })

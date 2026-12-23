@@ -12,3 +12,5 @@ dist/
 dist-demo/
 .vite/
 docs/
+playwright-report/
+test-results/

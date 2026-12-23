@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up pnpm from packageManager
         uses: pnpm/action-setup@v6
@@ -39,8 +41,10 @@ jobs:
       - name: Run unit tests
         run: pnpm test
 
-      - name: Build package
-        run: pnpm build
+      - name: Build package and demo
+        run: |
+          pnpm build
+          pnpm demo:build
 
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
