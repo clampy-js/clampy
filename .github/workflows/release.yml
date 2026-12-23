@@ -46,8 +46,8 @@ jobs:
     permissions:
       contents: read
 
-  publish:
-    name: Publish to npm
+  stage:
+    name: Stage on npm
     needs:
       - validate_tag
       - verify
@@ -86,8 +86,8 @@ jobs:
           if (!meets(nodeVersion, [22, 14, 0])) {
             throw new Error(`Node.js ${nodeVersion.join('.')} is too old; npm trusted publishing requires Node.js 22.14.0 or newer`);
           }
-          if (!meets(npmVersion, [11, 5, 1])) {
-            throw new Error(`npm ${npmVersion.join('.')} is too old; npm trusted publishing requires npm 11.5.1 or newer`);
+          if (!meets(npmVersion, [11, 15, 0])) {
+            throw new Error(`npm ${npmVersion.join('.')} is too old; use npm 11.15.0 or newer for staged publishing`);
           }
           console.log(`Using Node.js ${nodeVersion.join('.')} and npm ${npmVersion.join('.')}`);
           NODE
@@ -98,10 +98,11 @@ jobs:
           name: npm-package
           path: ${{ runner.temp }}/package
 
-      - name: Publish tested archive
+      - name: Stage tested archive
         shell: bash
         run: |
           set -euo pipefail
           mapfile -t archives < <(find "$RUNNER_TEMP/package" -maxdepth 1 -type f -name '*.tgz' -print)
           test "${#archives[@]}" -eq 1
-          npm publish "${archives[0]}" --access public --ignore-scripts
+          npm stage publish "${archives[0]}" --access public --ignore-scripts
+          echo 'Approve the staged release in npmjs.com → Account Settings → Staged Packages.' >> "$GITHUB_STEP_SUMMARY"
