@@ -1,6 +1,6 @@
 {
   "name": "@clampy-js/clampy",
-  "version": "1.0.8",
+  "version": "1.0.11",
   "description": "Clamps an HTML element by adding ellipsis to it if the content inside is too long.",
   "keywords": [
     "clamp",
@@ -10,9 +10,22 @@
   ],
   "main": "dist/clampy.umd.js",
   "module": "dist/clampy.es5.js",
-  "typings": [
-    "dist/types/clampy.d.ts"
-  ],
+  "type": "commonjs",
+  "types": "dist/types/clampy.d.ts",
+  "typings": "dist/types/clampy.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/clampy.d.ts",
+      "import": "./dist/clampy.mjs",
+      "require": "./dist/clampy.umd.js",
+      "default": "./dist/clampy.umd.js"
+    },
+    "./package.json": "./package.json",
+    "./dist/lib/clampy": "./dist/lib/clampy.js",
+    "./dist/clampy.umd": "./dist/clampy.umd.js",
+    "./dist/clampy.es5": "./dist/clampy.es5.js",
+    "./*": "./*"
+  },
   "files": [
     "dist"
   ],
@@ -22,18 +35,25 @@
     "url": "https://github.com/clampy-js/clampy.git"
   },
   "license": "MIT",
+  "packageManager": "pnpm@10.8.1",
   "engines": {
     "node": ">=18.0.0"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "npm run typecheck",
+    "lint": "pnpm run typecheck",
+    "clean": "node tools/clean.js",
+    "dev": "vite",
+    "demo:build": "vite build --config vite.demo.config.mjs",
     "prebuild": "node tools/clean.js",
-    "build": "tsc --module commonjs --outDir dist/lib && rollup -c rollup.config.mjs && typedoc --out dist/docs --entryPoints src/clampy.ts",
+    "build:types": "tsc -p tsconfig.build.json",
+    "build:bundle": "tsc -p tsconfig.vite.json && vite build",
+    "build": "pnpm run build:types && pnpm run build:bundle",
+    "docs": "typedoc --out docs --entryPoints src/clampy.ts",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:prod": "npm run typecheck && npm run test -- --coverage --no-cache",
-    "prepush": "npm run test:prod && npm run build"
+    "test:prod": "pnpm run typecheck && pnpm run test -- --coverage --no-cache",
+    "prepush": "pnpm run test:prod && pnpm run build"
   },
   "jest": {
     "preset": "ts-jest",
@@ -58,13 +78,13 @@
     }
   },
   "devDependencies": {
-    "@rollup/plugin-typescript": "^12.4.0",
+    "@jridgewell/remapping": "^2.3.5",
+    "@playwright/test": "^1.66.1",
     "@types/jest": "^30.0.0",
     "jest": "^30.5.2",
-    "rollup": "^4.71.1",
     "ts-jest": "^29.4.15",
-    "tslib": "^2.9.1",
     "typedoc": "^0.28.20",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vite": "^8.4.5"
   }
 }

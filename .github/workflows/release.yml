@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  validate_tag:
+    name: Validate release tag
+    if: github.repository == 'clampy-js/clampy'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Check tag matches package version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag_version="${GITHUB_REF_NAME#v}"
+          manifest_version="$(node -p "require('./package.json').version")"
+          if [ "$tag_version" != "$manifest_version" ]; then
+            echo "Release tag v$tag_version does not match package.json version $manifest_version" >&2
+            exit 1
+          fi
+
+  verify:
+    name: Verify release package
+    needs: validate_tag
+    if: github.repository == 'clampy-js/clampy' && needs.validate_tag.result == 'success'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  publish:
+    name: Publish to npm
+    needs:
+      - validate_tag
+      - verify
+    if: github.repository == 'clampy-js/clampy' && needs.validate_tag.result == 'success' && needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Check npm CLI for trusted publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_version="$(node --version)"
+          npm_version="$(npm --version)"
+          node - "$node_version" "$npm_version" <<'NODE'
+          const [nodeVersion, npmVersion] = process.argv.slice(2).map((value) =>
+            value.replace(/^v/, '').split('.').map(Number),
+          );
+          const meets = (actual, required) => {
+            for (let index = 0; index < required.length; index += 1) {
+              if (actual[index] > required[index]) return true;
+              if (actual[index] < required[index]) return false;
+            }
+            return true;
+          };
+          if (!meets(nodeVersion, [22, 14, 0])) {
+            throw new Error(`Node.js ${nodeVersion.join('.')} is too old; npm trusted publishing requires Node.js 22.14.0 or newer`);
+          }
+          if (!meets(npmVersion, [11, 5, 1])) {
+            throw new Error(`npm ${npmVersion.join('.')} is too old; npm trusted publishing requires npm 11.5.1 or newer`);
+          }
+          console.log(`Using Node.js ${nodeVersion.join('.')} and npm ${npmVersion.join('.')}`);
+          NODE
+
+      - name: Download tested release archive
+        uses: actions/download-artifact@v7
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/package
+
+      - name: Publish tested archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t archives < <(find "$RUNNER_TEMP/package" -maxdepth 1 -type f -name '*.tgz' -print)
+          test "${#archives[@]}" -eq 1
+          npm publish "${archives[0]}" --access public --ignore-scripts

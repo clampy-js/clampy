@@ -1,25 +1,29 @@
 # clampy
 
 ### Clamps an HTML element by adding ellipsis to it if the content inside is too long.
-[![Build Status](https://img.shields.io/travis/clampy-js/clampy.svg)](https://travis-ci.org/clampy-js/clampy)
+[![CI](https://github.com/clampy-js/clampy/actions/workflows/ci.yml/badge.svg)](https://github.com/clampy-js/clampy/actions/workflows/ci.yml)
 [![GitHub issues](https://img.shields.io/github/issues/clampy-js/clampy.svg)](https://github.com/clampy-js/clampy/issues)
 [![GitHub license](https://img.shields.io/github/license/clampy-js/clampy.svg)](https://github.com/clampy-js/clampy/blob/master/LICENSE)
-[![npm](https://img.shields.io/npm/dt/@clampy-js/clampy.svg)]()
+[![npm](https://img.shields.io/npm/v/@clampy-js/clampy.svg)](https://www.npmjs.com/package/@clampy-js/clampy)
 
-This is basically a fork of the (unfortunately abandoned) project [Clamp.js](https://github.com/josephschmitt/Clamp.js) partially converted to Typescript and bundled using the excellent [Typescript library starter](https://github.com/alexjoverm/typescript-library-starter) from [Alex Jover](https://github.com/alexjoverm).
+Clampy is a TypeScript fork of [Clamp.js](https://github.com/josephschmitt/Clamp.js). It does not support the original `useNativeClamp` or `animate` options.
 
-Most fixes from pull requests on the original project were included.
+## Install and use Clampy
 
-*Note that the following options were removed from the original library:
+```sh
+pnpm add @clampy-js/clampy
+```
 
- - useNativeClamp
- - animate
+```js
+import { clamp } from '@clampy-js/clampy'
 
+const summary = document.querySelector('#summary')
+if (summary) clamp(summary, { clamp: '2' })
+```
 
-## Documentation
-Documentation is available [here](./dist/docs/).
+Clampy also supports `require('@clampy-js/clampy')` and a browser script tag that loads `dist/clampy.umd.js`. The script tag exposes `clampy.clamp`.
 
-## Examples
-A demo is available [here](./demo/).
+## Contribute
 
+See [Contributing](CONTRIBUTING.md) to run the demo or work on Clampy.
 

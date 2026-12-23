@@ -9,3 +9,8 @@ compiled
 .awcache
 .rpt2_cache
 dist/
+dist-demo/
+.vite/
+docs/
+playwright-report/
+test-results/

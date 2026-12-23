@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "outDir": ".vite",
+    "declaration": false,
+    "sourceMap": true,
+    "inlineSources": true
+  }
+}
