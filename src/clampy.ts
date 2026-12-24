@@ -3,6 +3,10 @@ export interface IClampOptions {
   truncationChar?: string
   truncationHTML?: string
   splitOnChars?: string[]
+  /** Use binary search when shorter plain-text prefixes cannot be taller. */
+  search?: "linear" | "binary"
+  /** Include didClamp in the response. */
+  reportDidClamp?: boolean
 }
 
 export interface IClampResponse {
@@ -10,11 +14,17 @@ export interface IClampResponse {
   clamped: string
 }
 
+export interface IClampReport extends IClampResponse {
+  readonly didClamp: boolean
+}
+
 export class ClampOptions implements IClampOptions {
   clamp?: string | "auto"
   truncationChar?: string
   truncationHTML?: string
   splitOnChars?: string[]
+  declare search?: IClampOptions["search"]
+  declare reportDidClamp?: boolean
 
   constructor(
     clamp?: string,
@@ -47,7 +57,9 @@ export class ClampResponse implements IClampResponse {
  * @param {ClampOptions} [options] The Clamp options
  * @returns {ClampResponse} The Clamp response
  */
-export function clamp(element: HTMLElement, options?: ClampOptions): ClampResponse {
+export function clamp(element: HTMLElement, options: ClampOptions & { reportDidClamp: true }): IClampReport
+export function clamp(element: HTMLElement, options?: ClampOptions): ClampResponse
+export function clamp(element: HTMLElement, options?: ClampOptions): ClampResponse | IClampReport {
   const win = window
 
   if (!options) {
@@ -67,10 +79,14 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
 
   let splitOnChars: string[] = opt.splitOnChars.slice(0)
   let splitChar: string = splitOnChars[0]
-  let chunks: any
-  let lastChunk: any
+  let chunks: string[] | null
   const sty = element.style
   const originalText = element.innerHTML
+  const onlyChild = options.search === "binary" && !opt.truncationHTML ? element.firstChild : null
+  const useBinarySearch =
+    onlyChild?.nodeType === 3 &&
+    onlyChild === element.lastChild &&
+    !onlyChild.textContent?.includes(opt.truncationChar)
   let clampValue = opt.clamp
   const isCSSValue =
     clampValue.indexOf && (clampValue.indexOf("px") > -1 || clampValue.indexOf("em") > -1)
@@ -199,15 +215,34 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
    * @param elem the element to apply the ellipsis on
    * @param str The string that will be set to the element
    */
-  function applyEllipsis(elem: HTMLElement, str: string) {
+  function applyEllipsis(elem: Node, str: string) {
     elem.nodeValue = str + opt.truncationChar
+  }
+
+  // Grow from the shortest prefix to avoid laying out long candidates near the original length.
+  function findRemainingChunks(count: number, fits: (remaining: number) => boolean) {
+    if (!fits(1)) return 1
+
+    let low = 1
+    let high = 2
+    while (high < count && fits(high)) {
+      low = high
+      high *= 2
+    }
+    high = Math.min(high, count)
+    while (high - low > 1) {
+      const middle = Math.floor((low + high) / 2)
+      if (fits(middle)) low = middle
+      else high = middle
+    }
+    return low
   }
 
   /**
    * Removes one character at a time from the text until its width or
    * height is beneath the passed-in max param.
    */
-  function truncate(target: HTMLElement, maxHeight: number): any {
+  function truncate(target: Node, maxHeight: number): any {
     /**
      * Resets global variables.
      */
@@ -215,7 +250,6 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
       splitOnChars = opt.splitOnChars.slice(0)
       splitChar = splitOnChars[0]
       chunks = null
-      lastChunk = null
     }
 
     if (!target || !maxHeight || !target.nodeValue) {
@@ -245,11 +279,19 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
       chunks = nodeValue.split(splitChar)
     }
 
-    // If there are chunks left to remove, remove the last one and see if
-    // the nodeValue fits.
+    let lastChunk = ""
     if (chunks.length > 1) {
-      lastChunk = chunks.pop()
-      applyEllipsis(target, chunks.join(splitChar))
+      const candidates = chunks
+      // Stop where the linear scan would either refine the separator or return.
+      const remaining = useBinarySearch && candidates.length > 64
+        ? findRemainingChunks(candidates.length, (count) => {
+            applyEllipsis(target, candidates.slice(0, count).join(splitChar))
+            return element.clientHeight <= maxHeight || getElemHeight(element) <= maxHeight
+          })
+        : candidates.length - 1
+      lastChunk = candidates[remaining]
+      candidates.length = remaining
+      applyEllipsis(target, candidates.join(splitChar))
     } else {
       // No more chunks can be removed using this character
       chunks = null
@@ -303,5 +345,9 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
     clampedText = truncate(getLastChild(element), height)
   }
 
-  return new ClampResponse(originalText, clampedText)
+  const response = new ClampResponse(originalText, clampedText)
+  if (options.reportDidClamp === true) {
+    return Object.assign(response, { didClamp: clampedText !== undefined && clampedText !== originalText })
+  }
+  return response
 }

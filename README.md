@@ -23,6 +23,30 @@ if (summary) clamp(summary, { clamp: '2' })
 
 Clampy also supports `require('@clampy-js/clampy')` and a browser script tag that loads `dist/clampy.umd.js`. The script tag exposes `clampy.clamp`.
 
+Pass `reportDidClamp: true` to include a `didClamp` boolean. It is `true` when Clampy returns changed HTML. Use it to show a “Read more” button only when the text was cut. Without this option, the response still contains only `original` and `clamped`.
+
+```js
+const { didClamp } = clamp(summary, { clamp: '2', reportDidClamp: true })
+```
+
+The [expandable demo](demo/index.html) switches between `original` and `clamped` without calling `clamp` again.
+
+## Clamp long plain text faster
+
+For a plain-text element whose height cannot increase as you shorten the text, opt into binary search:
+
+```js
+clamp(summary, { clamp: '2', search: 'binary' })
+```
+
+Use the default linear search if shortening the text can make it wrap into more lines. Clampy keeps the linear search for nested content or when you pass `truncationHTML`.
+
+## Use Clampy with React, Vue, or other frameworks
+
+Clampy measures the DOM and rewrites the target's children. Run it in the browser after mounting, for example in a React `useLayoutEffect` or Vue `onMounted` hook. Give it a dedicated element referenced by a ref. Leave that element empty in JSX or the template, and set its `textContent` from the source in the hook before calling `clamp`.
+
+When the source changes, restore the full text before clamping again. Keep the expand button outside the target and let the framework manage the button and its state. If you only need a visual ellipsis on framework-rendered content, use CSS line clamping instead.
+
 ## Contribute
 
 See [Contributing](CONTRIBUTING.md) to run the demo or work on Clampy.

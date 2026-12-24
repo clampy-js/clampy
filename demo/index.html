@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Clampy Example 1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Clampy demo</title>
 </head>
 <body>
     <style>
         body {
             width: 300px;
+            max-width: calc(100% - 2rem);
             border: 1px solid #ccc;
             padding: 5px;
         }
@@ -15,24 +17,52 @@
         h1 {
           font-size: 1.5em;
         }
+
+        #expandable-excerpt {
+            line-height: 1.5;
+            margin-bottom: 0.25rem;
+        }
+
+        #excerpt-toggle {
+            font: inherit;
+            min-height: 2.75rem;
+            padding-inline: 0.75rem;
+        }
     </style>
-    <h1>Curabitur magna lectus, cursus at euismod sed, aliquet a lectus. Vivamus ac magna purus, in eleifend eros.</h1>
-    <div>
+    <h1>Clampy demo</h1>
+    <section>
+        <h2>Expandable excerpt</h2>
+        <p id="expandable-excerpt">A preview gives readers enough context to decide whether to keep reading without making them scroll past the whole article. This example keeps the first three lines and shows a button only when Clampy cuts the text. The full paragraph is still available, and the button can bring it back without another search. The same button then returns to the preview so you can get back to the rest of the page without scrolling past the entire passage again.</p>
+        <button id="excerpt-toggle" type="button" aria-expanded="false" aria-controls="expandable-excerpt" hidden>Read more</button>
+    </section>
+    <h2>Nested markup</h2>
+    <div id="nested-example">
         <p>Quisque pellentesque dui sit amet nisl sollicitudin faucibus. Ut est mauris, vestibulum ullamcorper feugiat consectetur, ullamcorper eu lorem. Mauris congue convallis felis sit amet scelerisque. Etiam sed sodales orci. Ut porta massa commodo turpis dictum suscipit. Quisque sit amet metus eget arcu lacinia pellentesque. Aliquam aliquam tortor nec odio tempus non pharetra ipsum ultricies. Aenean pretium tristique orci vitae tempus. Sed vitae quam ut felis aliquam blandit nec et odio. Mauris at magna odio, at mattis risus. Phasellus eu enim mi, sit amet hendrerit est. Integer egestas consectetur blandit. Etiam odio nibh, fermentum non venenatis nec, dictum vel ligula. Quisque rutrum imperdiet arcu at ultricies. Integer in diam ut elit euismod posuere et id sapien. Cras ligula leo, hendrerit vitae sagittis nec, commodo sed lacus. In aliquam pretium mauris sed ullamcorper. Phasellus fermentum iaculis massa ac condimentum. Ut nisl turpis, vulputate in rhoncus sed,</p>
         <ul><li>elementum eget</li><li>massa. Sed a diam</li><li>dui, in <a href="#">iaculis felis.</a></li></ul>
     </div>
     <script type="module">
         import { clamp } from "../src/clampy.ts";
 
-        var header = document.getElementsByTagName('body')[0].getElementsByTagName('h1')[0],
-            paragraph = document.getElementsByTagName('body')[0].getElementsByTagName('div')[0];
-          
-        var headerClamped = clamp(header);
-        var paragraphClamped = clamp(paragraph, {clamp: 10});
-        console.log("headerClamped.original", headerClamped.original);
-        console.log("headerClamped.clamped", headerClamped.clamped);
-        console.log("paragraphClamped.original", paragraphClamped.original);
-        console.log("paragraphClamped.clamped", paragraphClamped.clamped);
+        const excerpt = document.getElementById('expandable-excerpt');
+        const toggle = document.getElementById('excerpt-toggle');
+        const response = clamp(excerpt, {
+            clamp: '3',
+            splitOnChars: [' '],
+            search: 'binary',
+            reportDidClamp: true
+        });
+
+        if (response.didClamp) {
+            toggle.hidden = false;
+            toggle.addEventListener('click', () => {
+                const expand = toggle.getAttribute('aria-expanded') === 'false';
+                excerpt.innerHTML = expand ? response.original : response.clamped;
+                toggle.setAttribute('aria-expanded', String(expand));
+                toggle.textContent = expand ? 'Read less' : 'Read more';
+            });
+        }
+
+        clamp(document.getElementById('nested-example'), { clamp: '10' });
     </script>
 </body>
 </html>
