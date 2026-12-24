@@ -21,7 +21,12 @@ describe('Clampy dummy test', () => {
     });
 
     try {
-      expect(clampy.clamp(element).original).toEqual('toto');
+      const response = clampy.clamp(element);
+      expect(response.original).toEqual('toto');
+      expect(response).toBeInstanceOf(clampy.ClampResponse);
+      expect(Object.keys(response).sort()).toEqual(['clamped', 'original']);
+      expect('didClamp' in response).toBe(false);
+      expect(clampy.clamp(element, { reportDidClamp: false })).toStrictEqual(response);
     } finally {
       Object.defineProperty(globalThis, 'window', {
         configurable: true,
