@@ -14,7 +14,14 @@ try {
     const { clamp } = await import(url)
     URL.revokeObjectURL(url)
 
-    function measure(text, search, nested) {
+    if (!CSS.supports("-webkit-line-clamp", "2")) {
+      throw new Error("This browser does not support the native CSS clamp fixture")
+    }
+    const style = document.createElement("style")
+    style.textContent = ".native-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }"
+    document.head.append(style)
+
+    function measure(text, mode, nested) {
       const times = []
       let reads = 0
       let output
@@ -29,16 +36,28 @@ try {
           Object.defineProperty(fixture, key, { get() { layoutReads++; return get.call(this) } })
         }
         document.body.append(fixture)
-        void fixture.scrollHeight
+        if (fixture.clientHeight <= 40) throw new Error("Fixture must overflow two lines")
+        const original = fixture.innerHTML
         layoutReads = 0
+
         const start = performance.now()
-        const response = clamp(fixture, { clamp: "2", search })
+        let response
+        if (mode === "css") fixture.classList.add("native-clamp")
+        else response = clamp(fixture, { clamp: "2", search: mode })
+        // Force pending layout inside the timing window for all modes.
+        const height = fixture.clientHeight
         const elapsed = performance.now() - start
         reads = layoutReads
-        if (fixture.scrollHeight > 40 || response.clamped !== fixture.innerHTML || !fixture.textContent.endsWith("…")) {
-          throw new Error(`Invalid clamp in ${search} mode`)
+
+        if (height !== 40) throw new Error(`${mode} did not render two lines`)
+        if (mode === "css") {
+          if (fixture.innerHTML !== original) throw new Error("CSS unexpectedly changed the HTML")
+        } else {
+          if (fixture.scrollHeight > 40 || response.clamped !== fixture.innerHTML || !fixture.textContent.endsWith("…")) {
+            throw new Error(`Invalid clamp in ${mode} mode`)
+          }
+          output = response.clamped
         }
-        output = response.clamped
         if (run >= 2) times.push(elapsed)
         fixture.remove()
       }
@@ -59,14 +78,17 @@ try {
       const linear = measure(text, "linear", nested)
       const binary = measure(text, "binary", nested)
       if (linear.output !== binary.output) throw new Error(`Output changed for ${label}`)
-      return { label, linear, binary }
+      const css = measure(text, "css", nested)
+      return { label, linear, binary, css }
     })
   }, outputText)
 
-  for (const { label, linear, binary } of results) {
-    const format = ({ ms, reads }) => `${ms.toFixed(2)} ms (${reads} height reads)`
-    console.log(`${label}: ${format(linear)} -> ${format(binary)}`)
-  }
+  console.log(`Chromium ${browser.version()}: median of 5 samples after 2 warmups`)
+  console.log("Already-mounted fixtures; timings include the final layout read.")
+  console.table(results.map(({ label, linear, binary, css }) => {
+    const format = ({ ms, reads }) => `${ms.toFixed(2)} ms (${reads} ${reads === 1 ? "read" : "reads"})`
+    return { fixture: label, linear: format(linear), binary: format(binary), CSS: format(css) }
+  }))
 } finally {
   await browser.close()
 }
