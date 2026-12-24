@@ -8,6 +8,29 @@
 
 Clampy is a TypeScript fork of [Clamp.js](https://github.com/josephschmitt/Clamp.js). It does not support the original `useNativeClamp` or `animate` options.
 
+## Choose native CSS or Clampy
+
+**Use [CSS line clamping](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/line-clamp) when you only need a visual ellipsis.** The browser handles layout without JavaScript and leaves the full text in the DOM.
+
+```css
+.summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+```
+
+### Why use Clampy?
+
+Use Clampy when your app needs the excerpt itself, not just a shorter display:
+
+- Get both the original and truncated HTML, for example to expand and collapse an excerpt without clamping again.
+- Prefer sentence or word boundaries with `splitOnChars`.
+- Show a “Read more” control only when Clampy cut the text, with `reportDidClamp: true`.
+
+In a local Chromium benchmark, clamping 2,000 words to two lines took **2.3 ms with native CSS**, **3.0 ms with Clampy's binary search**, and **2.39 s with Clampy's linear search**. Both Clampy modes returned the same truncated HTML. CSS clipped the display and kept the original HTML. Run `node tools/benchmark-clamp.mjs` to compare the modes on your machine.
+
 ## Install and use Clampy
 
 ```sh
