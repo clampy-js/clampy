@@ -8,6 +8,8 @@
 
 Clampy is a TypeScript fork of [Clamp.js](https://github.com/josephschmitt/Clamp.js). It does not support the original `useNativeClamp` or `animate` options.
 
+[Open the interactive playground](https://clampy-js.github.io/clampy/playground/)
+
 ## Choose native CSS or Clampy
 
 **Use [CSS line clamping](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/line-clamp) when you only need a visual ellipsis.** The browser handles layout without JavaScript and leaves the full text in the DOM.

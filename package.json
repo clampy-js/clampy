@@ -45,6 +45,7 @@
     "clean": "node tools/clean.js",
     "dev": "vite",
     "demo:build": "vite build --config vite.demo.config.mjs",
+    "demo:pages": "pnpm demo:build --outDir ../playground",
     "prebuild": "node tools/clean.js",
     "build:types": "tsc -p tsconfig.build.json",
     "build:bundle": "tsc -p tsconfig.vite.json && vite build",

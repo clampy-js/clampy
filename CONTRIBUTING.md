@@ -11,6 +11,10 @@ pnpm dev
 
 Open `/demo/` on the local URL that Vite prints. Run `pnpm demo:build` to build the static demo, or `pnpm docs` to generate the API reference in `docs/`.
 
+### Publish playground changes
+
+GitHub Pages serves the repository root from `master`. After changing `demo/`, the logo, or library code used by the playground, run `pnpm demo:pages` and commit the regenerated `playground/` directory, including removed assets. Edit the sources, not the generated files. CI rebuilds the playground and checks for differences. Pages publishes it at [the playground URL](https://clampy-js.github.io/clampy/playground/) when the changes land on `master`.
+
 ## Run the checks
 
 ```sh
