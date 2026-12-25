@@ -27,6 +27,8 @@ Clampy is a TypeScript fork of [Clamp.js](https://github.com/josephschmitt/Clamp
 
 Use Clampy when your app needs the excerpt itself, not just a shorter display:
 
+- **Zero runtime dependencies.** The published package is self-contained and adds
+  nothing to your dependency tree.
 - Get both the original and truncated HTML, for example to expand and collapse an excerpt without clamping again.
 - Prefer sentence or word boundaries with `splitOnChars`.
 - Show a “Read more” control only when Clampy cut the text, with `reportDidClamp: true`.
