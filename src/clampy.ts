@@ -417,3 +417,4 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
 
 export { observeClamp } from "./observe"
 export type { IObserveClamp, IObserveClampOptions } from "./observe"
+export { measureClamp } from "./measure"
