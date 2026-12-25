@@ -12,11 +12,47 @@ export interface IObserveClamp {
   /** Restore the source and pause automatic refreshes until refresh is called. */
   restore(): void
   /** Stop observing and restore the source. */
-  destroy(): void
+  disconnect(): void
+}
+
+interface ILayoutSnapshot {
+  width: number
+  height: number
+  font: string
+}
+
+const FONT_METRIC_PROPERTIES = new Set([
+  "letter-spacing",
+  "line-height",
+  "text-indent",
+  "text-rendering",
+  "text-transform",
+  "white-space",
+  "word-spacing",
+])
+
+function fontSignature(style: CSSStyleDeclaration): string {
+  const values: string[] = []
+  for (let index = 0; index < style.length; index++) {
+    const property = style.item(index)
+    if (!property.startsWith("font") && !FONT_METRIC_PROPERTIES.has(property)) {
+      continue
+    }
+    values.push(`${property}:${style.getPropertyValue(property)}`)
+  }
+  return values.join(";")
+}
+
+function sameSnapshot(current: ILayoutSnapshot, next: ILayoutSnapshot): boolean {
+  return (
+    current.width === next.width &&
+    current.height === next.height &&
+    current.font === next.font
+  )
 }
 
 /**
- * Keep an element clamped as its width or loaded fonts change.
+ * Keep an element clamped as its size or computed typography changes.
  *
  * The element's initial innerHTML is the source of truth. Every refresh starts
  * from that source, so a second clamp never tries to truncate already-clamped
@@ -28,14 +64,14 @@ export function observeClamp(
 ): IObserveClamp {
   const source = element.innerHTML
   const onChange = options.onChange
-  let destroyed = false
+  let disconnected = false
   let paused = false
-  let lastWidth: number | undefined
+  let lastSnapshot: ILayoutSnapshot
   let lastReport: IClampReport
   let nextRefreshId = 0
   let pendingRefreshId: number | undefined
 
-  const measureWidth = () => {
+  const takeSnapshot = (): ILayoutSnapshot => {
     const rect = element.getBoundingClientRect()
     const style = window.getComputedStyle(element)
     const horizontalBox = [
@@ -43,8 +79,15 @@ export function observeClamp(
       "padding-right",
       "border-left-width",
       "border-right-width",
-    ].reduce((total, property) => total + (parseFloat(style.getPropertyValue(property)) || 0), 0)
-    return Math.max(rect.width - horizontalBox, 0)
+    ].reduce(
+      (total, property) => total + (parseFloat(style.getPropertyValue(property)) || 0),
+      0
+    )
+    return {
+      width: Math.max(rect.width - horizontalBox, 0),
+      height: rect.height,
+      font: fontSignature(style),
+    }
   }
 
   const render = (): IClampReport => {
@@ -54,13 +97,13 @@ export function observeClamp(
       reportDidClamp: true,
     }) as IClampReport
     lastReport = report
-    lastWidth = measureWidth()
+    lastSnapshot = takeSnapshot()
     onChange?.(report)
     return report
   }
 
   const refresh = (): IClampReport => {
-    if (destroyed) {
+    if (disconnected) {
       return lastReport
     }
 
@@ -82,7 +125,7 @@ export function observeClamp(
       }
 
       pendingRefreshId = undefined
-      if (!destroyed && !paused) {
+      if (!disconnected && !paused) {
         refresh()
       }
     }
@@ -95,38 +138,63 @@ export function observeClamp(
   }
 
   const restore = (): void => {
-    if (destroyed) {
+    if (disconnected) {
       return
     }
 
     pendingRefreshId = undefined
     paused = true
     element.innerHTML = source
-    lastWidth = measureWidth()
+    lastSnapshot = takeSnapshot()
   }
 
-  const onResize = (entries: ResizeObserverEntry[]) => {
-    if (destroyed || paused) {
+  const checkForLayoutChange = () => {
+    if (disconnected || paused) {
       return
     }
-
-    const width = entries[entries.length - 1]?.contentRect.width
-    if (width === undefined || width === lastWidth) {
-      return
+    if (!sameSnapshot(lastSnapshot, takeSnapshot())) {
+      scheduleRefresh()
     }
-
-    lastWidth = width
-    scheduleRefresh()
   }
 
   const resizeObserver = typeof ResizeObserver === "undefined"
     ? undefined
-    : new ResizeObserver(onResize)
+    : new ResizeObserver(checkForLayoutChange)
+
+  const mutationObserver = typeof MutationObserver === "undefined"
+    ? undefined
+    : new MutationObserver(checkForLayoutChange)
 
   const fontSet = typeof document === "undefined" ? undefined : document.fonts
   const onFontsLoaded = () => {
-    if (!destroyed && !paused) {
+    if (!disconnected && !paused) {
       refresh()
+    }
+  }
+
+  const initialReport = render()
+  lastReport = initialReport
+
+  if (resizeObserver) {
+    resizeObserver.observe(element)
+  }
+  if (mutationObserver) {
+    let ancestor: Element | null = element
+    while (ancestor) {
+      mutationObserver.observe(ancestor, {
+        attributes: true,
+        attributeFilter: ["class", "dir", "hidden", "lang", "style"],
+      })
+      ancestor = ancestor.parentElement
+    }
+    const head = element.ownerDocument.head
+    if (head) {
+      mutationObserver.observe(head, {
+        attributes: true,
+        attributeFilter: ["disabled", "href", "media", "rel", "type"],
+        childList: true,
+        subtree: true,
+      })
     }
   }
 
@@ -134,27 +202,23 @@ export function observeClamp(
   // check keeps observeClamp usable in those browsers and in lightweight DOM
   // test environments.
   fontSet?.addEventListener?.("loadingdone", onFontsLoaded)
-
-  const initialReport = render()
-  if (resizeObserver) {
-    resizeObserver.observe(element)
-  }
-
-  lastReport = initialReport
+  fontSet?.addEventListener?.("loadingerror", onFontsLoaded)
 
   return {
     refresh,
     restore,
-    destroy: () => {
-      if (destroyed) {
+    disconnect: () => {
+      if (disconnected) {
         return
       }
 
-      destroyed = true
+      disconnected = true
       paused = true
       pendingRefreshId = undefined
       resizeObserver?.disconnect()
+      mutationObserver?.disconnect()
       fontSet?.removeEventListener?.("loadingdone", onFontsLoaded)
+      fontSet?.removeEventListener?.("loadingerror", onFontsLoaded)
       element.innerHTML = source
     },
   }

@@ -7,9 +7,11 @@ test("measures plain content without changing the source", async ({ page }) => {
     const { clamp, measureClamp } = await import("/src/clampy.ts")
     const fixture = document.createElement("p")
     fixture.style.cssText =
-      "box-sizing:border-box;display:block;position:absolute;left:-10000px;top:0;width:180px;margin:0;font:16px/20px Arial,sans-serif;"
+      "box-sizing:border-box;display:block;position:absolute;left:-10000px;" +
+      "top:0;width:180px;margin:0;font:16px/20px Arial,sans-serif;"
     fixture.textContent =
-      "Alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo."
+      "Alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo " +
+      "lima mike november oscar papa quebec romeo."
     document.body.append(fixture)
 
     const expectedFixture = fixture.cloneNode(true) as HTMLElement
@@ -70,7 +72,9 @@ test("matches clamp for styled nested content", async ({ page }) => {
       scope.style.left = left
       scope.style.top = "0"
       scope.innerHTML =
-        '<p class="measure-target">Alpha <em>bravo charlie</em> delta <strong>echo foxtrot golf</strong> hotel india juliett kilo lima mike november oscar papa quebec.</p>'
+        '<p class="measure-target">Alpha <em>bravo charlie</em> delta ' +
+        "<strong>echo foxtrot golf</strong> hotel india juliett kilo lima " +
+        "mike november oscar papa quebec.</p>"
       document.body.append(scope)
       return scope.firstElementChild as HTMLElement
     }

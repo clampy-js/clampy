@@ -165,7 +165,10 @@ export function measureClamp(element: HTMLElement, options?: ClampOptions): ICla
     mountPoint.appendChild(host)
     layout = copyLayoutTree(element, clone, win, host)
     host.appendChild(clone)
-    const response = clamp(clone, Object.assign({}, options, { reportDidClamp: true })) as IClampReport
+    const response = clamp(
+      clone,
+      Object.assign({}, options, { reportDidClamp: true })
+    ) as IClampReport
     const wasClamped = response.clamped !== undefined
     restoreLayoutTree(layout, clone)
     const clamped = wasClamped ? clone.innerHTML : undefined

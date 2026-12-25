@@ -53,7 +53,10 @@ type SegmentText = (value: string) => string[]
  * Create an Intl.Segmenter-backed splitter without requiring the Segmenter
  * types (or implementation) in older browsers supported by Clampy v2.
  */
-function createSegmentText(boundary: ClampBoundary | undefined, locale: string | string[] | undefined): SegmentText | null {
+function createSegmentText(
+  boundary: ClampBoundary | undefined,
+  locale: string | string[] | undefined
+): SegmentText | null {
   if (!boundary || typeof Intl === "undefined") return null
 
   const Segmenter = (Intl as unknown as {

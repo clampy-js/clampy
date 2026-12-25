@@ -37,12 +37,52 @@ const DROP_CONTENT_TAGS = new Set([
   "video",
 ])
 
-const ENGLISH_SOURCE =
-  "A useful preview gives readers enough context to decide whether to keep reading without making them scroll past the whole article. " +
-  "It preserves the shape of the original message, keeps the important opening sentences visible, and adds a compact suffix when the remaining content does not fit. " +
-  "Try changing the width, clamp, search strategy, or Unicode boundary to see how the same source responds. " +
-  "The full paragraph remains available so an expanded view can return to the exact source without running another search. " +
-  "This deliberately long plain-text example also makes responsive changes easy to compare in the two-column playground."
+export const MODES = Object.freeze({
+  clamp: Object.freeze({
+    help: "Mutates the preview to the chosen boundary.",
+    importName: "clamp",
+    call: (options) =>
+      `const report = clamp(element, {\n${options},\n` +
+      "    reportDidClamp: true\n  })",
+    suffix: "",
+  }),
+  observe: Object.freeze({
+    help: "Keeps the source live as the preview width changes.",
+    importName: "observeClamp",
+    call: (options) =>
+      `const controller = observeClamp(element, {\n${options},\n` +
+      "    onChange(report) {\n      console.log(report)\n    },\n  })",
+    suffix:
+      "\n\n// controller.refresh(), controller.restore(), and " +
+      "controller.disconnect() are available.",
+  }),
+  measure: Object.freeze({
+    help: "Reports a clamp without mutating the source content.",
+    importName: "measureClamp",
+    call: (options) => `const report = measureClamp(element, {\n${options}\n  })`,
+    suffix: "",
+  }),
+})
+
+export const MODE_NAMES = Object.freeze(Object.keys(MODES))
+
+export function isMode(value) {
+  return typeof value === "string" && MODE_NAMES.includes(value)
+}
+
+const ENGLISH_SOURCE = [
+  "A useful preview gives readers enough context to decide whether to keep ",
+  "reading without making them scroll past the whole article. ",
+  "It preserves the shape of the original message, keeps the important ",
+  "opening sentences visible, and adds a compact suffix when the remaining ",
+  "content does not fit. ",
+  "Try changing the width, clamp, search strategy, or Unicode boundary to ",
+  "see how the same source responds. ",
+  "The full paragraph remains available so an expanded view can return to ",
+  "the exact source without running another search. ",
+  "This deliberately long plain-text example also makes responsive changes ",
+  "easy to compare in the two-column playground.",
+].join("")
 
 const PRESET_DEFINITIONS = [
   {
@@ -65,7 +105,11 @@ const PRESET_DEFINITIONS = [
   {
     name: "日本語の文章",
     state: {
-      source: "寿司を食べます。東京へ行きます。短い段落の中にも、自然な区切りと絵文字 😊 を入れてあります。画面の幅を変えて、単語境界と文章境界の違いを試してください。",
+      source: [
+        "寿司を食べます。東京へ行きます。",
+        "短い段落の中にも、自然な区切りと絵文字 😊 を入れてあります。",
+        "画面の幅を変えて、単語境界と文章境界の違いを試してください。",
+      ].join(""),
       html: false,
       mode: "clamp",
       clamp: "3",
@@ -82,7 +126,11 @@ const PRESET_DEFINITIONS = [
   {
     name: "العربية RTL",
     state: {
-      source: "مرحباً بالعالم، هذا نص عربي طويل لاختبار القص داخل مساحة ضيقة. تتغير النتيجة عندما يتغير العرض، مع الحفاظ على حدود الكلمات واتجاه القراءة من اليمين إلى اليسار.",
+      source: [
+        "مرحباً بالعالم، هذا نص عربي طويل لاختبار القص داخل مساحة ضيقة. ",
+        "تتغير النتيجة عندما يتغير العرض، مع الحفاظ على حدود الكلمات ",
+        "واتجاه القراءة من اليمين إلى اليسار.",
+      ].join(""),
       html: false,
       mode: "observe",
       clamp: "3",
@@ -99,7 +147,12 @@ const PRESET_DEFINITIONS = [
   {
     name: "Emoji graphemes",
     state: {
-      source: "👩🏽‍💻 builds resilient interfaces; family emoji 👨‍👩‍👧‍👦 and combining marks café should stay intact when the preview is shortened. Resize the panel to compare grapheme-aware boundaries with the legacy splitter.",
+      source: [
+        "👩🏽‍💻 builds resilient interfaces; family emoji 👨‍👩‍👧‍👦 and combining ",
+        "marks café should stay intact when the preview is shortened. ",
+        "Resize the panel to compare grapheme-aware boundaries with the ",
+        "legacy splitter.",
+      ].join(""),
       html: false,
       mode: "measure",
       clamp: "2",
@@ -116,7 +169,11 @@ const PRESET_DEFINITIONS = [
   {
     name: "Nested inline markup",
     state: {
-      source: "A <strong>carefully <em>nested</em> inline</strong> example keeps <mark>formatting</mark> while Clampy shortens the visible text. The suffix can contain <code>safe inline code</code> too.",
+      source: [
+        "A <strong>carefully <em>nested</em> inline</strong> example keeps ",
+        "<mark>formatting</mark> while Clampy shortens the visible text. ",
+        "The suffix can contain <code>safe inline code</code> too.",
+      ].join(""),
       html: true,
       mode: "clamp",
       clamp: "3",
@@ -132,7 +189,10 @@ const PRESET_DEFINITIONS = [
   },
 ]
 
-const DEFAULT_STATE = { ...PRESET_DEFINITIONS[0].state, splitOnChars: [...PRESET_DEFINITIONS[0].state.splitOnChars] }
+const DEFAULT_STATE = {
+  ...PRESET_DEFINITIONS[0].state,
+  splitOnChars: [...PRESET_DEFINITIONS[0].state.splitOnChars],
+}
 
 function cloneState(state) {
   return { ...state, splitOnChars: [...state.splitOnChars] }
@@ -271,7 +331,13 @@ function validSplitOnChars(value) {
   if (!Array.isArray(value) || value.length > MAX_SPLIT_CHARS) return null
   const result = []
   for (const item of value) {
-    if (typeof item !== "string" || item.length === 0 || item.length > MAX_SPLIT_CHAR_LENGTH) return null
+    if (
+      typeof item !== "string" ||
+      item.length === 0 ||
+      item.length > MAX_SPLIT_CHAR_LENGTH
+    ) {
+      return null
+    }
     result.push(item)
   }
   return result.length > 0 ? result : null
@@ -305,35 +371,50 @@ function normalizeState(value, strict) {
       ? null
       : fallback.source
   const html = typeof value.html === "boolean" ? value.html : strict ? null : fallback.html
-  const mode = value.mode === "clamp" || value.mode === "observe" || value.mode === "measure"
-    ? value.mode
-    : strict
-      ? null
-      : fallback.mode
+  const mode = isMode(value.mode) ? value.mode : strict ? null : fallback.mode
   const clamp = validClamp(value.clamp) ?? (strict ? null : fallback.clamp)
   const height = validDimension(value.height, 40, 2000) ?? (strict ? null : fallback.height)
   const width = validDimension(value.width, 80, 1600) ?? (strict ? null : fallback.width)
-  const truncationChar = sanitizeTruncationChar(value.truncationChar) ?? (strict ? null : fallback.truncationChar)
+  const truncationChar =
+    sanitizeTruncationChar(value.truncationChar) ??
+    (strict ? null : fallback.truncationChar)
   const truncationHTMLValue = asBoundedString(value.truncationHTML, MAX_TRUNCATION_HTML_LENGTH)
   const truncationHTML = truncationHTMLValue === null
     ? strict
       ? null
       : fallback.truncationHTML
     : sanitizeHTML(truncationHTMLValue)
-  const splitOnChars = validSplitOnChars(value.splitOnChars) ?? (strict ? null : [...fallback.splitOnChars])
+  const splitOnChars =
+    validSplitOnChars(value.splitOnChars) ??
+    (strict ? null : [...fallback.splitOnChars])
   const search = value.search === "linear" || value.search === "binary"
     ? value.search
     : strict
       ? null
       : fallback.search
-  const boundary = value.boundary === "legacy" || value.boundary === "grapheme" || value.boundary === "word" || value.boundary === "sentence"
+  const boundaries = ["legacy", "grapheme", "word", "sentence"]
+  const boundary = boundaries.includes(value.boundary)
     ? value.boundary
     : strict
       ? null
       : fallback.boundary
   const locale = validLocale(value.locale) ?? (strict ? null : fallback.locale)
 
-  if ([sourceValue, html, mode, clamp, height, width, truncationChar, truncationHTML, splitOnChars, search, boundary, locale].some((item) => item === null)) {
+  const normalizedFields = [
+    sourceValue,
+    html,
+    mode,
+    clamp,
+    height,
+    width,
+    truncationChar,
+    truncationHTML,
+    splitOnChars,
+    search,
+    boundary,
+    locale,
+  ]
+  if (normalizedFields.some((item) => item === null)) {
     return null
   }
 
@@ -413,35 +494,25 @@ function optionLines(state) {
 
 export function codeFor(state) {
   const normalized = normalizeState(state, false) || cloneState(DEFAULT_STATE)
-  const source = normalized.html ? sanitizeHTML(normalized.source) : sanitizePlainText(normalized.source)
+  const source = normalized.html
+    ? sanitizeHTML(normalized.source)
+    : sanitizePlainText(normalized.source)
   const sourceProperty = normalized.html ? "innerHTML" : "textContent"
   const lines = optionLines(normalized)
   const options = `    ${lines.join(",\n    ")}`
-
-  let importName
-  let call
-  let suffix = ""
-  if (normalized.mode === "observe") {
-    importName = "observeClamp"
-    call = `const controller = observeClamp(element, {\n${options},\n    onChange(report) {\n      console.log(report)\n    },\n  })`
-    suffix = "\n\n// controller.refresh(), controller.restore(), and controller.destroy() are available."
-  } else if (normalized.mode === "measure") {
-    importName = "measureClamp"
-    call = `const report = measureClamp(element, {\n${options}\n  })`
-  } else {
-    importName = "clamp"
-    call = `const report = clamp(element, {\n${options},\n    reportDidClamp: true\n  })`
-  }
+  const mode = MODES[normalized.mode] || MODES.clamp
 
   return [
-    `import { ${importName} } from "@clampy-js/clampy"`,
+    `import { ${mode.importName} } from "@clampy-js/clampy"`,
     "",
     'const element = document.querySelector("#summary")',
-    'if (!(element instanceof HTMLElement)) throw new Error("Missing #summary element")',
+    "if (!(element instanceof HTMLElement)) {",
+    '  throw new Error("Missing #summary element")',
+    "}",
     `element.${sourceProperty} = ${jsLiteral(source)}`,
     "",
-    call,
-    suffix,
+    mode.call(options),
+    mode.suffix,
   ].join("\n").trim() + "\n"
 }
 

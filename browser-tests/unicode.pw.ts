@@ -47,17 +47,26 @@ for (const fixture of fixtures) {
       function run(search: "linear" | "binary") {
         const element = document.createElement("p")
         element.style.cssText =
-          "position:absolute;left:-10000px;width:180px;margin:0;font:16px/20px Arial;overflow-wrap:anywhere"
+          "position:absolute;left:-10000px;width:180px;margin:0;" +
+          "font:16px/20px Arial;overflow-wrap:anywhere"
         if (direction) element.dir = direction
         element.textContent = original
         document.body.append(element)
 
-        const response = clamp(element, { clamp: "2", boundary, locale, search, reportDidClamp: true })
+        const response = clamp(element, {
+          clamp: "2",
+          boundary,
+          locale,
+          search,
+          reportDidClamp: true,
+        })
         const visible = response.clamped.endsWith("…")
           ? response.clamped.slice(0, -1)
           : response.clamped
-        const segments = Array.from(segmenter.segment(original), part => part.segment)
-        const validPrefix = segments.some((_, index) => segments.slice(0, index).join("") === visible)
+        const segments = Array.from(segmenter.segment(original), (part) => part.segment)
+        const validPrefix = segments.some(
+          (_, index) => segments.slice(0, index).join("") === visible
+        )
 
         const output = {
           original: response.original,
@@ -92,7 +101,8 @@ test("boundary segmentation takes precedence over splitOnChars", async ({ page }
     const { clamp } = await import("/src/clampy.ts")
     const element = document.createElement("p")
     element.style.cssText =
-      "position:absolute;left:-10000px;width:180px;margin:0;font:16px/20px Arial;overflow-wrap:anywhere"
+      "position:absolute;left:-10000px;width:180px;margin:0;" +
+      "font:16px/20px Arial;overflow-wrap:anywhere"
     const original = "寿司を食べます。東京へ行きます。 ".repeat(80)
     element.textContent = original
     document.body.append(element)
@@ -104,8 +114,11 @@ test("boundary segmentation takes precedence over splitOnChars", async ({ page }
       splitOnChars: ["寿"],
     })
     const visible = response.clamped.slice(0, -1)
-    const segments = Array.from(new Intl.Segmenter("ja", { granularity: "word" }).segment(original))
-    const validPrefix = segments.some((_, index) => segments.slice(0, index).map(part => part.segment).join("") === visible)
+    const segmenter = new Intl.Segmenter("ja", { granularity: "word" })
+    const segments = Array.from(segmenter.segment(original))
+    const validPrefix = segments.some(
+      (_, index) => segments.slice(0, index).map((part) => part.segment).join("") === visible
+    )
     element.remove()
     return { validPrefix, visibleLength: visible.length, clamped: response.clamped }
   })
@@ -126,7 +139,8 @@ test("falls back to splitOnChars when Intl.Segmenter is unavailable", async ({ p
     function run(options: { boundary?: "word"; splitOnChars: string[] }) {
       const element = document.createElement("p")
       element.style.cssText =
-        "position:absolute;left:-10000px;width:180px;margin:0;font:16px/20px Arial;overflow-wrap:anywhere"
+        "position:absolute;left:-10000px;width:180px;margin:0;" +
+        "font:16px/20px Arial;overflow-wrap:anywhere"
       element.textContent = original
       document.body.append(element)
       const response = clamp(element, { clamp: "2", ...options })

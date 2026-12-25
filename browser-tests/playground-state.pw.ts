@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 
 test.describe("playground state contract", () => {
-  test("round-trips complete Unicode states and falls back for malformed hashes", async ({ page }) => {
+  test("round-trips Unicode states and falls back for malformed hashes", async ({ page }) => {
     await page.goto("/demo/")
 
     const result = await page.evaluate(async () => {
@@ -91,7 +91,12 @@ test.describe("playground state contract", () => {
       }))
       return {
         hostile,
-        observeCode: module.codeFor({ ...base, mode: "observe", boundary: "word", locale: "ar" }),
+        observeCode: module.codeFor({
+          ...base,
+          mode: "observe",
+          boundary: "word",
+          locale: "ar",
+        }),
         measureCode: module.codeFor({ ...base, mode: "measure" }),
       }
     })
@@ -103,6 +108,7 @@ test.describe("playground state contract", () => {
     expect(result.hostile.height).toBe(180)
     expect(result.observeCode).toContain("observeClamp")
     expect(result.observeCode).toContain("onChange(report)")
+    expect(result.observeCode).toContain("controller.disconnect()")
     expect(result.observeCode).toContain('boundary: "word"')
     expect(result.measureCode).toContain("measureClamp")
     expect(result.measureCode).not.toContain("reportDidClamp")

@@ -1,5 +1,5 @@
 import { clamp, measureClamp, observeClamp } from "../src/clampy.ts"
-import { sanitizeHTML } from "./state.js"
+import { isMode, sanitizeHTML } from "./state.js"
 
 const TARGET_STYLE_PROPERTIES = [
   "height",
@@ -34,10 +34,9 @@ function asFiniteNumber(value, fallback) {
 }
 
 function normalizeState(state = {}) {
-  const mode = state.mode === "observe" || state.mode === "measure" ? state.mode : "clamp"
-  const boundary = state.boundary === "grapheme" || state.boundary === "word" || state.boundary === "sentence"
-    ? state.boundary
-    : "legacy"
+  const mode = isMode(state.mode) ? state.mode : "clamp"
+  const boundaries = ["grapheme", "word", "sentence"]
+  const boundary = boundaries.includes(state.boundary) ? state.boundary : "legacy"
 
   return {
     source: asString(state.source),
@@ -98,7 +97,8 @@ function isAutoClamp(state) {
 }
 
 function isCSSHeightClamp(state) {
-  return /^(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|rem|ch|ex|lh|rlh|vh|vw|vmin|vmax|%)$/i.test(state.clamp.trim())
+  const pattern = /^(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|rem|ch|ex|lh|rlh|vh|vw|vmin|vmax|%)$/i
+  return pattern.test(state.clamp.trim())
 }
 
 function numericClamp(state) {
@@ -241,7 +241,8 @@ function resultFor(report, elapsedMs, expanded, error = "") {
  * elements. Width and typography intentionally stay with the caller.
  */
 export function mountPreview({ target, native, state, onResult }) {
-  if (!target || !native || typeof target.innerHTML !== "string" || typeof native.innerHTML !== "string") {
+  const hasMarkup = (element) => element && typeof element.innerHTML === "string"
+  if (!hasMarkup(target) || !hasMarkup(native)) {
     throw new TypeError("mountPreview requires target and native elements")
   }
 
@@ -281,10 +282,11 @@ export function mountPreview({ target, native, state, onResult }) {
       toggle()
     }
     toggleElement.addEventListener("click", onToggle)
-    if (!(toggleElement instanceof HTMLButtonElement)) toggleElement.addEventListener("keydown", onToggle)
+    const hasKeyboardToggle = !(toggleElement instanceof HTMLButtonElement)
+    if (hasKeyboardToggle) toggleElement.addEventListener("keydown", onToggle)
     removeToggleListener = () => {
       toggleElement?.removeEventListener("click", onToggle)
-      if (!(toggleElement instanceof HTMLButtonElement)) toggleElement?.removeEventListener("keydown", onToggle)
+      if (hasKeyboardToggle) toggleElement?.removeEventListener("keydown", onToggle)
     }
   }
 
@@ -338,7 +340,7 @@ export function mountPreview({ target, native, state, onResult }) {
   const runObserve = (current, started) => {
     const key = sourceKey(current)
     if (controller && controllerSource !== key) {
-      controller.destroy()
+      controller.disconnect()
       controller = null
     }
 
@@ -367,6 +369,12 @@ export function mountPreview({ target, native, state, onResult }) {
     return lastResult
   }
 
+  const runners = {
+    clamp: runClamp,
+    measure: runMeasure,
+    observe: runObserve,
+  }
+
   const refresh = () => {
     if (destroyed) return lastResult
     expanded = false
@@ -376,12 +384,11 @@ export function mountPreview({ target, native, state, onResult }) {
 
     try {
       if (current.mode !== "observe" && controller) {
-        controller.destroy()
+        controller.disconnect()
         controller = null
       }
-      if (current.mode === "measure") return runMeasure(current, started)
-      if (current.mode === "observe") return runObserve(current, started)
-      return runClamp(current, started)
+      const run = runners[current.mode] || runners.clamp
+      return run(current, started)
     } catch (error) {
       return reportError(started, error)
     }
@@ -396,7 +403,7 @@ export function mountPreview({ target, native, state, onResult }) {
       if (controller && controllerSource === sourceKey(current)) {
         controller.restore()
       } else {
-        controller?.destroy()
+        controller?.disconnect()
         controller = null
         setSource(target, current)
       }
@@ -414,7 +421,7 @@ export function mountPreview({ target, native, state, onResult }) {
   const destroy = () => {
     if (destroyed) return
     destroyed = true
-    controller?.destroy()
+    controller?.disconnect()
     controller = null
     removeToggleListener?.()
     removeToggleListener = null

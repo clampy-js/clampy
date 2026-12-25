@@ -1,8 +1,16 @@
 import { clamp } from "../src/clampy.ts"
-import { codeFor, encodeState, presets, readState } from "./state.js"
+import { MODES, codeFor, encodeState, presets, readState } from "./state.js"
 import { mountPreview } from "./preview.js"
 
-const compatibilitySource = "A preview gives readers enough context to decide whether to keep reading without making them scroll past the whole article. This example keeps the first three lines and shows a button only when Clampy cuts the text. The full paragraph is still available, and the button can bring it back without another search. The same button then returns to the preview so you can get back to the rest of the page without scrolling past the entire passage again."
+const compatibilitySource = [
+  "A preview gives readers enough context to decide whether to keep reading ",
+  "without making them scroll past the whole article. This example keeps the ",
+  "first three lines and shows a button only when Clampy cuts the text. The ",
+  "full paragraph is still available, and the button can bring it back ",
+  "without another search. The same button then returns to the preview so ",
+  "you can get back to the rest of the page without scrolling past the ",
+  "entire passage again.",
+].join("")
 
 const elements = {
   preset: document.querySelector("#preset-select"),
@@ -98,12 +106,7 @@ function syncControls() {
     button.setAttribute("aria-pressed", String(active))
   })
 
-  const help = {
-    clamp: "Mutates the preview to the chosen boundary.",
-    observe: "Keeps the source live as the preview width changes.",
-    measure: "Reports a clamp without mutating the source content.",
-  }
-  setText(document.querySelector("#mode-help"), help[state.mode])
+  setText(document.querySelector("#mode-help"), MODES[state.mode]?.help)
   elements.observeStrip.hidden = state.mode !== "observe"
 }
 
@@ -127,17 +130,40 @@ function renderReport(result) {
   const expanded = Boolean(result?.expanded)
   const error = result?.error || ""
 
+  const elapsed = result?.elapsedMs == null
+    ? "—"
+    : `${Number(result.elapsedMs).toFixed(2)} ms`
+  const outputSize = output === undefined ? "—" : formatSize(output)
+  const outputReport = output === undefined
+    ? "No truncated HTML returned."
+    : output || "(empty output)"
+  const inspectorState = error
+    ? "Engine error"
+    : didClamp
+      ? "Content truncated"
+      : "Content fits"
+  const stageStatus = error
+    ? "Could not render"
+    : state.mode === "observe"
+      ? expanded
+        ? "Observer paused"
+        : "Observer live"
+      : "Rendered just now"
+  const observerStatus = expanded
+    ? "Refresh to resume observation."
+    : "Resize the preview to reflow the excerpt."
+
   setText(elements.reportClamped, result?.error ? "error" : String(didClamp))
-  setText(elements.reportElapsed, result?.elapsedMs == null ? "—" : `${Number(result.elapsedMs).toFixed(2)} ms`)
+  setText(elements.reportElapsed, elapsed)
   setText(elements.reportOriginalSize, formatSize(original))
-  setText(elements.reportOutputSize, output === undefined ? "—" : formatSize(output))
+  setText(elements.reportOutputSize, outputSize)
   setText(elements.reportOriginal, original || "(empty source)")
-  setText(elements.reportOutput, output === undefined ? "No truncated HTML returned." : output || "(empty output)")
-  setText(elements.inspectorState, error ? "Engine error" : didClamp ? "Content truncated" : "Content fits")
+  setText(elements.reportOutput, outputReport)
+  setText(elements.inspectorState, inspectorState)
   setText(elements.clampBadge, error ? "error" : didClamp ? "clamped" : "fits")
-  setText(elements.stageStatus, error ? "Could not render" : state.mode === "observe" ? (expanded ? "Observer paused" : "Observer live") : "Rendered just now")
-  setText(document.querySelector("#observer-status"), expanded ? "Refresh to resume observation." : "Resize the preview to reflow the excerpt.")
-  document.querySelector("#observer-destroy").disabled = false
+  setText(elements.stageStatus, stageStatus)
+  setText(document.querySelector("#observer-status"), observerStatus)
+  document.querySelector("#observer-disconnect").disabled = false
   elements.error.hidden = !error
   setText(elements.error, error)
   setExpanded(expanded)
@@ -210,21 +236,43 @@ function wireControls() {
     syncControls()
     elements.live.textContent = "Reset to the first preset"
   })
-  elements.source.addEventListener("input", () => updateState({ source: elements.source.value }))
-  elements.html.addEventListener("change", () => updateState({ html: elements.html.checked }))
-  elements.clamp.addEventListener("change", () => updateState({ clamp: elements.clamp.value.trim() || "auto" }))
-  elements.height.addEventListener("change", () => updateState({ height: parseHeight(elements.height.value) }))
-  elements.width.addEventListener("input", () => updateState({ width: parseWidth(elements.width.value) }))
-  elements.truncationChar.addEventListener("input", () => updateState({ truncationChar: elements.truncationChar.value || "…" }))
-  elements.truncationHTML.addEventListener("change", () => updateState({ truncationHTML: elements.truncationHTML.value }))
-  elements.split.addEventListener("change", () => updateState({ splitOnChars: splitCharacters(elements.split.value) }))
-  elements.search.addEventListener("change", () => updateState({ search: elements.search.value }))
-  elements.boundary.addEventListener("change", () => updateState({ boundary: elements.boundary.value }))
-  elements.locale.addEventListener("change", () => updateState({ locale: elements.locale.value.trim() }))
+  elements.source.addEventListener("input", () =>
+    updateState({ source: elements.source.value })
+  )
+  elements.html.addEventListener("change", () =>
+    updateState({ html: elements.html.checked })
+  )
+  elements.clamp.addEventListener("change", () =>
+    updateState({ clamp: elements.clamp.value.trim() || "auto" })
+  )
+  elements.height.addEventListener("change", () =>
+    updateState({ height: parseHeight(elements.height.value) })
+  )
+  elements.width.addEventListener("input", () =>
+    updateState({ width: parseWidth(elements.width.value) })
+  )
+  elements.truncationChar.addEventListener("input", () =>
+    updateState({ truncationChar: elements.truncationChar.value || "…" })
+  )
+  elements.truncationHTML.addEventListener("change", () =>
+    updateState({ truncationHTML: elements.truncationHTML.value })
+  )
+  elements.split.addEventListener("change", () =>
+    updateState({ splitOnChars: splitCharacters(elements.split.value) })
+  )
+  elements.search.addEventListener("change", () =>
+    updateState({ search: elements.search.value })
+  )
+  elements.boundary.addEventListener("change", () =>
+    updateState({ boundary: elements.boundary.value })
+  )
+  elements.locale.addEventListener("change", () =>
+    updateState({ locale: elements.locale.value.trim() })
+  )
   elements.modeButtons.forEach((button) => {
     button.addEventListener("click", () => updateState({ mode: button.dataset.mode }))
   })
-  document.querySelector("#observer-destroy").addEventListener("click", event => {
+  document.querySelector("#observer-disconnect").addEventListener("click", (event) => {
     previewController?.destroy()
     previewController = null
     event.currentTarget.disabled = true
@@ -232,7 +280,8 @@ function wireControls() {
     setText(elements.stageStatus, "Observer disconnected")
     setText(elements.inspectorState, "Last report")
     setText(elements.clampBadge, "restored")
-    setText(document.querySelector("#observer-status"), "Refresh or change a setting to reconnect.")
+    const status = document.querySelector("#observer-status")
+    setText(status, "Refresh or change a setting to reconnect.")
   })
   elements.observerRefresh.addEventListener("click", () => {
     if (previewController) previewController.refresh()

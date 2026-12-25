@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test"
 
-const longText =
-  "Alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform."
+const longText = (
+  "Alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo " +
+  "lima mike november oscar papa quebec romeo sierra tango uniform."
+)
 
-test("preview mounts Clampy, compares native CSS, and exposes an accessible toggle", async ({ page }) => {
+test("preview mounts Clampy, compares native CSS, and exposes a toggle", async ({ page }) => {
   await page.goto("/demo/")
 
   const result = await page.evaluate(async (source) => {
@@ -43,7 +45,12 @@ test("preview mounts Clampy, compares native CSS, and exposes an accessible togg
       boundary: "legacy" as const,
       locale: "",
     }
-    const preview = mountPreview({ target, native, state, onResult: (report) => reports.push(report) })
+    const preview = mountPreview({
+      target,
+      native,
+      state,
+      onResult: (report) => reports.push(report),
+    })
     const initial = {
       report: reports[0],
       target: target.textContent,
@@ -99,7 +106,12 @@ test("measure mode keeps the source while reporting a sanitized clamp result", a
     const native = document.createElement("p")
     target.style.cssText = "display:block;width:180px;margin:0;font:16px/20px Arial,sans-serif"
     native.style.cssText = "display:block;width:180px;margin:0;font:16px/20px Arial,sans-serif"
-    const source = `<strong>${"Alpha bravo charlie delta echo foxtrot golf hotel india juliett. ".repeat(8)}</strong><script>window.__unsafe = true</script>`
+    const longMarkup = (
+      "Alpha bravo charlie delta echo foxtrot golf hotel india juliett. "
+    ).repeat(8)
+    const source =
+      `<strong>${longMarkup}</strong>` +
+      "<script>window.__unsafe = true</script>"
     const state = {
       source,
       html: true,
@@ -171,7 +183,12 @@ test("observe mode reports synchronously and pauses after restore", async ({ pag
       boundary: "legacy" as const,
       locale: "",
     }
-    const preview = mountPreview({ target, native, state, onResult: (report) => reports.push(report) })
+    const preview = mountPreview({
+      target,
+      native,
+      state,
+      onResult: (report) => reports.push(report),
+    })
     const initialCount = reports.length
     preview.restore()
     const restored = target.textContent

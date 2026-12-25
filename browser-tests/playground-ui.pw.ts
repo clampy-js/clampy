@@ -20,7 +20,10 @@ test("theme follows the system unless the user saves an override", async ({ page
   await expect(root).toHaveCSS("color-scheme", "dark")
 })
 
-test("playground reconnects the observer and shares the selected measurement", async ({ page, context }) => {
+test("playground reconnects the observer and shares the measurement", async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("/demo/")
   await expect(page.locator("#observe-strip")).toBeHidden()
@@ -30,8 +33,9 @@ test("playground reconnects the observer and shares the selected measurement", a
   await expect(page.locator("#stage-status")).toHaveText("Observer paused")
   await page.locator("#observer-refresh").click()
   await expect(page.locator("#stage-status")).toHaveText("Observer live")
-  await page.locator("#observer-destroy").click()
-  await expect(page.locator("#summary")).toHaveText(await page.locator("#source-input").inputValue())
+  await page.locator("#observer-disconnect").click()
+  const sourceInput = page.locator("#source-input")
+  await expect(page.locator("#summary")).toHaveText(await sourceInput.inputValue())
   await page.locator("#observer-refresh").click()
   await expect(page.locator("#stage-status")).toHaveText("Observer live")
   await page.locator('[data-mode="measure"]').click()
@@ -40,7 +44,8 @@ test("playground reconnects the observer and shares the selected measurement", a
   await expect(page.locator("#summary")).toHaveText(source)
   await expect(page.locator("#report-clamped")).toHaveText("true")
   await page.locator("#copy-code-button").click()
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("measureClamp")
+  const readClipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  await expect.poll(readClipboard).toContain("measureClamp")
   await page.locator("#share-button").click()
   await expect(page.locator("#share-button")).toHaveText("Link copied")
   const url = await page.evaluate(() => navigator.clipboard.readText())

@@ -27,7 +27,7 @@ test("responsive Unicode excerpts match measurement and direct clamping", async 
       observer.observe(live, { childList: true })
     })
     const wide = compare()
-    controller.destroy()
+    controller.disconnect()
     return [narrow, wide]
   })
   for (const { expected, measured, live } of results) {
