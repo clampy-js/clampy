@@ -44,10 +44,15 @@ jobs:
       - name: Build package and demo
         run: |
           pnpm build
-          pnpm demo:build
+          pnpm demo:pages
+          if [ -n "$(git status --porcelain --untracked-files=all -- playground/)" ]; then
+            echo 'Run pnpm demo:pages and commit the updated playground/ directory.'
+            git status --short -- playground/
+            exit 1
+          fi
 
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
       - name: Run Playwright tests
         run: pnpm exec playwright test

@@ -1,10 +1,7 @@
 import { readFileSync } from "node:fs"
 import { chromium } from "@playwright/test"
-import ts from "typescript"
 
-const { outputText } = ts.transpileModule(readFileSync("src/clampy.ts", "utf8"), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-})
+const outputText = readFileSync("dist/clampy.mjs", "utf8")
 
 const browser = await chromium.launch()
 try {

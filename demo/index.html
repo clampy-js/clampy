@@ -1,68 +1,423 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
+  <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Clampy demo</title>
-</head>
-<body>
-    <style>
-        body {
-            width: 300px;
-            max-width: calc(100% - 2rem);
-            border: 1px solid #ccc;
-            padding: 5px;
+    <meta name="theme-color" content="#157878">
+    <meta
+      name="description"
+      content="An interactive Clampy playground for responsive text truncation."
+    >
+    <title>Clampy / Playground</title>
+    <link rel="icon" type="image/svg+xml" href="../src/logo.svg">
+    <script>
+      {
+        const key = 'clampy-theme'
+        const system = window.matchMedia('(prefers-color-scheme: dark)')
+        let preference = 'system'
+        try {
+          const saved = localStorage.getItem(key)
+          if (saved === 'light' || saved === 'dark') preference = saved
+        } catch { /* Storage is optional. */ }
+
+        function applyTheme() {
+          const theme = preference === 'system' ? (system.matches ? 'dark' : 'light') : preference
+          document.documentElement.dataset.theme = theme
+          const themeColor = theme === 'dark' ? '#103c50' : '#157878'
+          document.querySelector('meta[name="theme-color"]').content = themeColor
         }
-
-        h1 {
-          font-size: 1.5em;
-        }
-
-        #expandable-excerpt {
-            line-height: 1.5;
-            margin-bottom: 0.25rem;
-        }
-
-        #excerpt-toggle {
-            font: inherit;
-            min-height: 2.75rem;
-            padding-inline: 0.75rem;
-        }
-    </style>
-    <h1>Clampy demo</h1>
-    <section>
-        <h2>Expandable excerpt</h2>
-        <p id="expandable-excerpt">A preview gives readers enough context to decide whether to keep reading without making them scroll past the whole article. This example keeps the first three lines and shows a button only when Clampy cuts the text. The full paragraph is still available, and the button can bring it back without another search. The same button then returns to the preview so you can get back to the rest of the page without scrolling past the entire passage again.</p>
-        <button id="excerpt-toggle" type="button" aria-expanded="false" aria-controls="expandable-excerpt" hidden>Read more</button>
-    </section>
-    <h2>Nested markup</h2>
-    <div id="nested-example">
-        <p>Quisque pellentesque dui sit amet nisl sollicitudin faucibus. Ut est mauris, vestibulum ullamcorper feugiat consectetur, ullamcorper eu lorem. Mauris congue convallis felis sit amet scelerisque. Etiam sed sodales orci. Ut porta massa commodo turpis dictum suscipit. Quisque sit amet metus eget arcu lacinia pellentesque. Aliquam aliquam tortor nec odio tempus non pharetra ipsum ultricies. Aenean pretium tristique orci vitae tempus. Sed vitae quam ut felis aliquam blandit nec et odio. Mauris at magna odio, at mattis risus. Phasellus eu enim mi, sit amet hendrerit est. Integer egestas consectetur blandit. Etiam odio nibh, fermentum non venenatis nec, dictum vel ligula. Quisque rutrum imperdiet arcu at ultricies. Integer in diam ut elit euismod posuere et id sapien. Cras ligula leo, hendrerit vitae sagittis nec, commodo sed lacus. In aliquam pretium mauris sed ullamcorper. Phasellus fermentum iaculis massa ac condimentum. Ut nisl turpis, vulputate in rhoncus sed,</p>
-        <ul><li>elementum eget</li><li>massa. Sed a diam</li><li>dui, in <a href="#">iaculis felis.</a></li></ul>
-    </div>
-    <script type="module">
-        import { clamp } from "../src/clampy.ts";
-
-        const excerpt = document.getElementById('expandable-excerpt');
-        const toggle = document.getElementById('excerpt-toggle');
-        const response = clamp(excerpt, {
-            clamp: '3',
-            splitOnChars: [' '],
-            search: 'binary',
-            reportDidClamp: true
-        });
-
-        if (response.didClamp) {
-            toggle.hidden = false;
-            toggle.addEventListener('click', () => {
-                const expand = toggle.getAttribute('aria-expanded') === 'false';
-                excerpt.innerHTML = expand ? response.original : response.clamped;
-                toggle.setAttribute('aria-expanded', String(expand));
-                toggle.textContent = expand ? 'Read less' : 'Read more';
-            });
-        }
-
-        clamp(document.getElementById('nested-example'), { clamp: '10' });
+        applyTheme()
+        system.addEventListener('change', applyTheme)
+        document.addEventListener('DOMContentLoaded', () => {
+          const picker = document.querySelector('#theme')
+          picker.value = preference
+          picker.addEventListener('change', () => {
+            preference = picker.value
+            applyTheme()
+            try {
+              if (preference === 'system') localStorage.removeItem(key)
+              else localStorage.setItem(key, preference)
+            } catch { /* Keep the selection for this page. */ }
+          })
+        })
+      }
     </script>
-</body>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <div class="noise" aria-hidden="true"></div>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="https://clampy-js.github.io/clampy/" aria-label="Clampy website">
+          <img class="brand-mark" src="../src/logo.svg" width="32" height="32" alt="">
+          <span class="brand-word">clampy</span>
+          <span class="brand-slash">/</span>
+          <span class="brand-context">playground</span>
+        </a>
+        <div class="header-meta" aria-label="Project information">
+          <span class="status-led" aria-hidden="true"></span>
+          <span>v2.0 · live sandbox</span>
+          <label class="theme-picker">Theme
+            <select id="theme" aria-label="Theme">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          <a
+            href="https://github.com/clampy-js/clampy"
+            target="_blank"
+            rel="noreferrer"
+          >source ↗</a>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero" aria-labelledby="page-title">
+          <div class="hero-copy">
+            <p class="eyebrow"><span>01</span> PLAYGROUND</p>
+            <h1 id="page-title">Clampy <em>playground</em></h1>
+            <p class="hero-intro">
+              Edit the text or resize the preview to compare Clampy with native CSS.
+            </p>
+          </div>
+          <div class="hero-note" aria-label="Playground capabilities">
+            <span class="hero-note-index">A—01</span>
+            <p>Try a <strong>Unicode preset</strong> to see where words and emoji break.</p>
+            <span class="hero-note-line" aria-hidden="true"></span>
+          </div>
+        </section>
+
+        <section class="workspace" aria-label="Clampy configuration and preview">
+          <aside class="control-rail" aria-label="Fixture controls">
+            <div class="rail-heading">
+              <div>
+                <p class="eyebrow"><span>02</span> CONFIGURE</p>
+                <h2>Settings</h2>
+              </div>
+              <button
+                class="button button-quiet button-small"
+                id="reset-button"
+                type="button"
+              >Reset</button>
+            </div>
+
+            <div class="control-group control-group-highlight">
+              <label class="control-label" for="preset-select">Start from a preset</label>
+              <select id="preset-select" class="select-control"></select>
+              <p class="control-help">Presets are complete, shareable states.</p>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="source-input">Source content</label>
+              <textarea
+                id="source-input"
+                class="source-control"
+                rows="8"
+                spellcheck="true"
+              ></textarea>
+              <div class="source-footer">
+                <label class="check-label" for="html-input">
+                  <input id="html-input" type="checkbox">
+                  <span>Interpret as HTML</span>
+                </label>
+                <span id="source-count" class="field-meta">0 chars</span>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Engine mode</span>
+              <div class="segmented-control" role="group" aria-label="Engine mode">
+                <button type="button" class="segment-button" data-mode="clamp">Clamp</button>
+                <button type="button" class="segment-button" data-mode="observe">Observe</button>
+                <button type="button" class="segment-button" data-mode="measure">Measure</button>
+              </div>
+              <p id="mode-help" class="control-help">Mutates the preview to the chosen boundary.</p>
+            </div>
+
+            <div class="control-grid">
+              <div class="control-group">
+                <label class="control-label" for="clamp-input">Clamp target</label>
+                <input
+                  id="clamp-input"
+                  class="text-control"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                >
+                <p class="control-help">Lines, px, or auto.</p>
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="height-input">Fixture height</label>
+                <div class="unit-input">
+                  <input
+                    id="height-input"
+                    class="text-control"
+                    type="number"
+                    min="24"
+                    max="1200"
+                    step="1"
+                  ><span>px</span>
+                </div>
+                <p class="control-help">Used by auto mode.</p>
+              </div>
+            </div>
+
+            <div class="control-group width-control">
+              <div class="range-heading">
+                <label class="control-label" for="width-input">Preview width</label>
+                <output id="width-output" for="width-input">0 px</output>
+              </div>
+              <input id="width-input" type="range" min="180" max="720" step="1">
+              <div class="range-scale" aria-hidden="true"><span>narrow</span><span>wide</span></div>
+            </div>
+
+            <details class="advanced-controls" open>
+              <summary>
+                <span>Boundary &amp; output</span>
+                <span class="summary-mark" aria-hidden="true">+</span>
+              </summary>
+              <div class="details-body">
+                <div class="control-group">
+                  <label class="control-label" for="truncation-char-input">
+                    Truncation character
+                  </label>
+                  <input
+                    id="truncation-char-input"
+                    class="text-control"
+                    type="text"
+                    maxlength="8"
+                    autocomplete="off"
+                  >
+                </div>
+                <div class="control-group">
+                  <label class="control-label" for="truncation-html-input">Truncation HTML</label>
+                  <input
+                    id="truncation-html-input"
+                    class="text-control"
+                    type="text"
+                    placeholder="e.g. &lt;mark&gt;more&lt;/mark&gt;"
+                    autocomplete="off"
+                  >
+                  <p class="control-help">Inline markup is sanitized before previewing.</p>
+                </div>
+                <div class="control-group">
+                  <label class="control-label" for="split-input">Legacy split characters</label>
+                  <input
+                    id="split-input"
+                    class="text-control"
+                    type="text"
+                    placeholder=". | - | ␠"
+                    autocomplete="off"
+                  >
+                  <p class="control-help">
+                    Separate entries with <code>|</code>; use <code>␠</code> for a space.
+                  </p>
+                </div>
+                <div class="control-grid">
+                  <div class="control-group">
+                    <label class="control-label" for="search-input">Search strategy</label>
+                    <select id="search-input" class="select-control">
+                      <option value="linear">Linear</option>
+                      <option value="binary">Binary</option>
+                    </select>
+                  </div>
+                  <div class="control-group">
+                    <label class="control-label" for="boundary-input">Unicode boundary</label>
+                    <select id="boundary-input" class="select-control">
+                      <option value="legacy">Legacy</option>
+                      <option value="grapheme">Grapheme</option>
+                      <option value="word">Word</option>
+                      <option value="sentence">Sentence</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="control-group">
+                  <label class="control-label" for="locale-input">
+                    Locale <span class="label-optional">optional</span>
+                  </label>
+                  <input
+                    id="locale-input"
+                    class="text-control"
+                    type="text"
+                    placeholder="en, ja, ar…"
+                    autocomplete="off"
+                  >
+                </div>
+              </div>
+            </details>
+          </aside>
+
+          <section class="preview-stage" aria-label="Live preview">
+            <div class="stage-heading">
+              <div>
+                <p class="eyebrow"><span>03</span> RENDER / COMPARE</p>
+                <h2>Live output</h2>
+              </div>
+              <div class="stage-status">
+                <span class="status-led" aria-hidden="true"></span>
+                <span id="stage-status">Ready to render</span>
+              </div>
+            </div>
+
+            <div class="preview-surface">
+              <div class="surface-grid" aria-hidden="true"></div>
+              <div class="preview-ruler" aria-hidden="true">
+                <span>0</span><span id="ruler-width">0 px</span>
+              </div>
+              <div class="preview-columns">
+                <article class="output-panel output-panel-accent">
+                  <header class="output-header">
+                    <div>
+                      <span class="output-kicker">CLAMPY ENGINE</span>
+                      <h3>Computed result</h3>
+                    </div>
+                    <span id="clamp-badge" class="result-badge">—</span>
+                  </header>
+                  <div class="output-frame">
+                    <div id="summary" class="preview-block" tabindex="0"></div>
+                    <button
+                      id="preview-toggle"
+                      class="inline-toggle"
+                      type="button"
+                      aria-controls="summary"
+                      aria-expanded="false"
+                      hidden
+                    >View full</button>
+                  </div>
+                </article>
+                <article class="output-panel output-panel-native">
+                  <header class="output-header">
+                    <div>
+                      <span class="output-kicker">BROWSER NATIVE</span>
+                      <h3>CSS comparison</h3>
+                    </div>
+                    <span class="native-mark">CSS</span>
+                  </header>
+                  <div class="output-frame">
+                    <div id="native" class="preview-block" tabindex="0"></div>
+                  </div>
+                  <p class="native-caption">Same width, same source, native line clamp.</p>
+                </article>
+              </div>
+              <div id="observe-strip" class="observe-strip" hidden>
+                <span class="observe-pulse" aria-hidden="true"></span>
+                <span id="observer-status">Resize the preview to reflow the excerpt.</span>
+                <button
+                  id="observer-disconnect"
+                  class="button button-quiet button-small"
+                  type="button"
+                >Disconnect</button>
+                <button
+                  id="observer-refresh"
+                  class="button button-quiet button-small"
+                  type="button"
+                >Refresh now</button>
+              </div>
+            </div>
+
+            <div class="stage-actions">
+              <div class="stage-actions-note">Shared links include your source text.</div>
+              <div class="action-buttons">
+                <button
+                  id="share-button"
+                  class="button button-secondary"
+                  type="button"
+                >Copy share link</button>
+                <button
+                  id="copy-code-button"
+                  class="button button-primary"
+                  type="button"
+                >Copy JS</button>
+              </div>
+            </div>
+
+            <section class="inspector" aria-labelledby="inspector-heading">
+              <div class="inspector-heading">
+                <div>
+                  <p class="eyebrow"><span>04</span> INSPECTOR</p>
+                  <h2 id="inspector-heading">What happened</h2>
+                </div>
+                <span id="inspector-state" class="inspector-state">Awaiting first run</span>
+              </div>
+              <div class="report-grid">
+                <div class="report-item">
+                  <span class="report-label">didClamp</span>
+                  <code id="report-clamped">—</code>
+                </div>
+                <div class="report-item">
+                  <span class="report-label">elapsed</span>
+                  <code id="report-elapsed">—</code>
+                </div>
+                <div class="report-item">
+                  <span class="report-label">source</span>
+                  <code id="report-original-size">—</code>
+                </div>
+                <div class="report-item">
+                  <span class="report-label">output</span>
+                  <code id="report-output-size">—</code>
+                </div>
+              </div>
+              <div class="report-preview-grid">
+                <div class="report-preview">
+                  <span class="report-label">Original</span>
+                  <pre id="report-original">Waiting for a run…</pre>
+                </div>
+                <div class="report-preview">
+                  <span class="report-label">Clamped output</span>
+                  <pre id="report-output">Waiting for a run…</pre>
+                </div>
+              </div>
+              <details class="report-preview">
+                <summary>Generated JavaScript</summary>
+                <pre id="generated-code"></pre>
+              </details>
+              <p id="error-report" class="error-report" role="alert" hidden></p>
+            </section>
+          </section>
+        </section>
+
+        <section class="compatibility-section" aria-labelledby="compatibility-heading">
+          <div class="compatibility-copy">
+            <p class="eyebrow"><span>05</span> COMPATIBILITY FIXTURE</p>
+            <h2 id="compatibility-heading">A small, keyboard-ready excerpt.</h2>
+            <p>
+              This fixture stays intentionally plain: a quick smoke test for the browser
+              behaviour that matters in production. It preserves its full source while you
+              move between the collapsed and expanded states.
+            </p>
+          </div>
+          <div class="compatibility-card">
+            <div class="compatibility-card-top">
+              <span class="output-kicker">EXPANDABLE EXCERPT</span>
+              <span class="native-mark">A11Y</span>
+            </div>
+            <p id="expandable-excerpt">
+              A preview gives readers enough context to decide whether to keep reading
+              without making them scroll past the whole article. This example keeps the
+              first three lines and shows a button only when Clampy cuts the text. The
+              full paragraph is still available, and the button can bring it back without
+              another search. The same button then returns to the preview so you can get
+              back to the rest of the page without scrolling past the entire passage again.</p>
+            <button
+              id="excerpt-toggle"
+              class="button button-secondary"
+              type="button"
+              aria-expanded="false"
+              aria-controls="expandable-excerpt"
+              hidden
+            >Read more</button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <span>Clampy playground</span>
+        <span class="footer-rule" aria-hidden="true"></span>
+        <span>Built for readable interfaces.</span>
+      </footer>
+    </div>
+    <div id="live-region" class="visually-hidden" aria-live="polite"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
 </html>

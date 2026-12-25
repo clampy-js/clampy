@@ -1,0 +1,15 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="96"
+  height="96"
+  viewBox="0 0 96 96"
+  role="img"
+  aria-label="Clampy"
+>
+  <rect width="96" height="96" rx="18" fill="#0E5C62"/>
+  <rect x="12" y="32" width="72" height="12" rx="6" fill="#E7F3EF"/>
+  <rect x="12" y="52" width="30" height="12" rx="6" fill="#E7F3EF"/>
+  <circle cx="51" cy="58" r="5" fill="#E8C547"/>
+  <circle cx="65" cy="58" r="5" fill="#E8C547"/>
+  <circle cx="79" cy="58" r="5" fill="#E8C547"/>
+</svg>

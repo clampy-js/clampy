@@ -3,11 +3,17 @@ export interface IClampOptions {
   truncationChar?: string
   truncationHTML?: string
   splitOnChars?: string[]
+  /** Use Intl.Segmenter to truncate at grapheme, word, or sentence boundaries. */
+  boundary?: ClampBoundary
+  /** Locale passed to Intl.Segmenter when boundary is set. */
+  locale?: string | string[]
   /** Use binary search when shorter plain-text prefixes cannot be taller. */
   search?: "linear" | "binary"
   /** Include didClamp in the response. */
   reportDidClamp?: boolean
 }
+
+export type ClampBoundary = "grapheme" | "word" | "sentence"
 
 export interface IClampResponse {
   original: string
@@ -23,6 +29,8 @@ export class ClampOptions implements IClampOptions {
   truncationChar?: string
   truncationHTML?: string
   splitOnChars?: string[]
+  declare boundary?: IClampOptions["boundary"]
+  declare locale?: IClampOptions["locale"]
   declare search?: IClampOptions["search"]
   declare reportDidClamp?: boolean
 
@@ -36,6 +44,39 @@ export class ClampOptions implements IClampOptions {
     this.truncationChar = truncationChar || "…"
     this.truncationHTML = truncationHTML
     this.splitOnChars = splitOnChars || [".", "-", "–", "—", " "]
+  }
+}
+
+type SegmentText = (value: string) => string[]
+
+/**
+ * Create an Intl.Segmenter-backed splitter without requiring the Segmenter
+ * types (or implementation) in older browsers supported by Clampy v2.
+ */
+function createSegmentText(
+  boundary: ClampBoundary | undefined,
+  locale: string | string[] | undefined
+): SegmentText | null {
+  if (!boundary || typeof Intl === "undefined") return null
+
+  const Segmenter = (Intl as unknown as {
+    Segmenter?: new (locales?: string | string[], options?: { granularity: ClampBoundary }) => {
+      segment(value: string): any
+    }
+  }).Segmenter
+  if (!Segmenter) return null
+
+  try {
+    const segmenter = new Segmenter(locale, { granularity: boundary })
+    return (value: string) => {
+      const chunks: string[] = []
+      const parts = Array.from(segmenter.segment(value) as any) as Array<{ segment: string }>
+      for (const part of parts) chunks.push(part.segment)
+      return chunks
+    }
+  } catch {
+    // Invalid or unsupported locales use the legacy splitter below.
+    return null
   }
 }
 
@@ -74,12 +115,15 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
     clamp: options.clamp || "auto",
     splitOnChars: options.splitOnChars || [".", "-", "–", "—", " "], // Split on sentences (periods), hypens, en-dashes, em-dashes, and words (spaces).
     truncationChar: options.truncationChar || "…",
-    truncationHTML: options.truncationHTML
+    truncationHTML: options.truncationHTML,
+    boundary: options.boundary,
+    locale: options.locale
   }
 
   let splitOnChars: string[] = opt.splitOnChars.slice(0)
   let splitChar: string = splitOnChars[0]
   let chunks: string[] | null
+  const segmentText = createSegmentText(opt.boundary, opt.locale)
   const sty = element.style
   const originalText = element.innerHTML
   const onlyChild = options.search === "binary" && !opt.truncationHTML ? element.firstChild : null
@@ -238,6 +282,12 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
     return low
   }
 
+  function findRemainingChunksLinear(count: number, fits: (remaining: number) => boolean) {
+    let remaining = 1
+    while (remaining < count && fits(remaining + 1)) remaining++
+    return remaining
+  }
+
   /**
    * Removes one character at a time from the text until its width or
    * height is beneath the passed-in max param.
@@ -247,8 +297,13 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
      * Resets global variables.
      */
     function reset() {
-      splitOnChars = opt.splitOnChars.slice(0)
-      splitChar = splitOnChars[0]
+      if (segmentText) {
+        splitOnChars = []
+        splitChar = ""
+      } else {
+        splitOnChars = opt.splitOnChars.slice(0)
+        splitChar = splitOnChars[0]
+      }
       chunks = null
     }
 
@@ -268,27 +323,38 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
 
     // Grab the next chunks
     if (!chunks) {
-      // If there are more characters to try, grab the next one
-      if (splitOnChars.length > 0) {
-        splitChar = splitOnChars.shift()!
-      } else {
-        // No characters to chunk by. Go character-by-character
+      if (segmentText) {
+        // Segmenter boundaries take precedence over splitOnChars.
         splitChar = ""
-      }
+        chunks = segmentText(nodeValue)
+      } else {
+        // If there are more characters to try, grab the next one
+        if (splitOnChars.length > 0) {
+          splitChar = splitOnChars.shift()!
+        } else {
+          // No characters to chunk by. Go character-by-character
+          splitChar = ""
+        }
 
-      chunks = nodeValue.split(splitChar)
+        chunks = nodeValue.split(splitChar)
+      }
     }
 
     let lastChunk = ""
     if (chunks.length > 1) {
       const candidates = chunks
       // Stop where the linear scan would either refine the separator or return.
-      const remaining = useBinarySearch && candidates.length > 64
-        ? findRemainingChunks(candidates.length, (count) => {
-            applyEllipsis(target, candidates.slice(0, count).join(splitChar))
-            return element.clientHeight <= maxHeight || getElemHeight(element) <= maxHeight
-          })
-        : candidates.length - 1
+      const measure = (count: number) => {
+        applyEllipsis(target, candidates.slice(0, count).join(splitChar))
+        return element.clientHeight <= maxHeight || getElemHeight(element) <= maxHeight
+      }
+      const remaining = segmentText
+        ? useBinarySearch && candidates.length > 64
+          ? findRemainingChunks(candidates.length, measure)
+          : findRemainingChunksLinear(candidates.length, measure)
+        : useBinarySearch && candidates.length > 64
+          ? findRemainingChunks(candidates.length, measure)
+          : candidates.length - 1
       lastChunk = candidates[remaining]
       candidates.length = remaining
       applyEllipsis(target, candidates.join(splitChar))
@@ -351,3 +417,7 @@ export function clamp(element: HTMLElement, options?: ClampOptions): ClampRespon
   }
   return response
 }
+
+export { observeClamp } from "./observe"
+export type { IObserveClamp, IObserveClampOptions } from "./observe"
+export { measureClamp } from "./measure"

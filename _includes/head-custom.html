@@ -1,0 +1,15 @@
+{% include head-custom-google-analytics.html %}
+<link rel="icon" type="image/svg+xml" href="{{ '/src/logo.svg' | relative_url }}">
+<style>
+  .page-header .project-name::before {
+    content: "";
+    display: inline-block;
+    width: 1.15em;
+    height: 1.15em;
+    margin-right: 0.3em;
+    vertical-align: -0.21em;
+    background: url("{{ '/src/logo.svg' | relative_url }}") center / contain no-repeat;
+    border-radius: 18.75%;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 40%);
+  }
+</style>
