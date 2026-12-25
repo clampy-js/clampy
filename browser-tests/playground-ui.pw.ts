@@ -1,5 +1,25 @@
 import { expect, test } from "@playwright/test"
 
+test("theme follows the system unless the user saves an override", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.goto("/demo/")
+  const picker = page.getByRole("combobox", { name: "Theme" })
+  const root = page.locator("html")
+  await expect(picker).toHaveValue("system")
+  await expect(root).toHaveCSS("color-scheme", "dark")
+  await picker.selectOption("light")
+  await page.reload()
+  await expect(picker).toHaveValue("light")
+  await expect(root).toHaveCSS("color-scheme", "light")
+  await picker.selectOption("dark")
+  await page.emulateMedia({ colorScheme: "light" })
+  await expect(root).toHaveCSS("color-scheme", "dark")
+  await picker.selectOption("system")
+  await expect(root).toHaveCSS("color-scheme", "light")
+  await page.emulateMedia({ colorScheme: "dark" })
+  await expect(root).toHaveCSS("color-scheme", "dark")
+})
+
 test("playground reconnects the observer and shares the selected measurement", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("/demo/")

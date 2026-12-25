@@ -3,9 +3,41 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b1118">
+    <meta name="theme-color" content="#157878">
     <meta name="description" content="An interactive Clampy playground for exploring responsive text truncation.">
     <title>Clampy / Playground</title>
+    <link rel="icon" type="image/svg+xml" href="../src/logo.svg">
+    <script>
+      {
+        const key = 'clampy-theme'
+        const system = window.matchMedia('(prefers-color-scheme: dark)')
+        let preference = 'system'
+        try {
+          const saved = localStorage.getItem(key)
+          if (saved === 'light' || saved === 'dark') preference = saved
+        } catch { /* Storage is optional. */ }
+
+        function applyTheme() {
+          const theme = preference === 'system' ? (system.matches ? 'dark' : 'light') : preference
+          document.documentElement.dataset.theme = theme
+          document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#103c50' : '#157878'
+        }
+        applyTheme()
+        system.addEventListener('change', applyTheme)
+        document.addEventListener('DOMContentLoaded', () => {
+          const picker = document.querySelector('#theme')
+          picker.value = preference
+          picker.addEventListener('change', () => {
+            preference = picker.value
+            applyTheme()
+            try {
+              if (preference === 'system') localStorage.removeItem(key)
+              else localStorage.setItem(key, preference)
+            } catch { /* Keep the selection for this page. */ }
+          })
+        })
+      }
+    </script>
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
@@ -13,7 +45,7 @@
     <div class="page-shell">
       <header class="site-header">
         <a class="brand" href="./" aria-label="Clampy playground home">
-          <span class="brand-mark" aria-hidden="true">⌁</span>
+          <img class="brand-mark" src="../src/logo.svg" width="32" height="32" alt="">
           <span class="brand-word">clampy</span>
           <span class="brand-slash">/</span>
           <span class="brand-context">playground</span>
@@ -21,6 +53,13 @@
         <div class="header-meta" aria-label="Project information">
           <span class="status-led" aria-hidden="true"></span>
           <span>v2.0 · live sandbox</span>
+          <label class="theme-picker">Theme
+            <select id="theme" aria-label="Theme">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
           <a href="https://github.com/clampy-js/clampy" target="_blank" rel="noreferrer">source ↗</a>
         </div>
       </header>
