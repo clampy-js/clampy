@@ -51,8 +51,8 @@ jobs:
             exit 1
           fi
 
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
       - name: Run Playwright tests
         run: pnpm exec playwright test

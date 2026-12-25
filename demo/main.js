@@ -320,8 +320,19 @@ function mountCompatibilityFixture() {
   })
 }
 
+function layoutReady() {
+  const loaded =
+    document.readyState === "complete"
+      ? Promise.resolve()
+      : new Promise((resolve) => window.addEventListener("load", resolve, { once: true }))
+  const fonts = document.fonts?.ready ?? Promise.resolve()
+  return Promise.all([loaded, fonts])
+}
+
 populatePresets()
 wireControls()
 syncControls()
-mountEngine()
-mountCompatibilityFixture()
+layoutReady().then(() => {
+  mountEngine()
+  mountCompatibilityFixture()
+})

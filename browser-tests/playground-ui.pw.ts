@@ -23,8 +23,22 @@ test("theme follows the system unless the user saves an override", async ({ page
 test("playground reconnects the observer and shares the measurement", async ({
   page,
   context,
+  browserName,
 }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.addInitScript(() => {
+    const clipboard = navigator.clipboard
+    if (!clipboard) return
+    const copiedTexts: string[] = []
+    Object.defineProperty(window, "__copiedTexts", { value: copiedTexts })
+    const writeText = clipboard.writeText.bind(clipboard)
+    clipboard.writeText = async (text) => {
+      copiedTexts.push(text)
+      return writeText(text)
+    }
+  })
+  if (browserName === "chromium") {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  }
   await page.goto("/demo/")
   await expect(page.locator("#observe-strip")).toBeHidden()
   await page.locator('[data-mode="observe"]').click()
@@ -43,12 +57,18 @@ test("playground reconnects the observer and shares the measurement", async ({
   await page.locator("#source-input").fill(source)
   await expect(page.locator("#summary")).toHaveText(source)
   await expect(page.locator("#report-clamped")).toHaveText("true")
+  const copiedTexts = () =>
+    page.evaluate(() => {
+      const store = (globalThis as { __copiedTexts?: string[] }).__copiedTexts
+      return store ? [...store] : []
+    })
   await page.locator("#copy-code-button").click()
-  const readClipboard = () => page.evaluate(() => navigator.clipboard.readText())
-  await expect.poll(readClipboard).toContain("measureClamp")
+  await expect.poll(async () => (await copiedTexts())[0] ?? "").toContain("measureClamp")
+  await expect(page.locator("#live-region")).toHaveText("JS copied")
   await page.locator("#share-button").click()
   await expect(page.locator("#share-button")).toHaveText("Link copied")
-  const url = await page.evaluate(() => navigator.clipboard.readText())
+  await expect.poll(async () => (await copiedTexts()).at(-1) ?? "").toContain("#")
+  const url = (await copiedTexts()).at(-1) ?? ""
   await page.goto("about:blank")
   await page.goto(url)
   await expect(page.locator("#source-input")).toHaveValue(source)

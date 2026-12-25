@@ -27,7 +27,7 @@ changes land on `master`. The `/clampy/demo/` URL redirects to the playground.
 pnpm typecheck
 pnpm test
 pnpm build
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium firefox webkit
 pnpm exec playwright test
 ```
 
