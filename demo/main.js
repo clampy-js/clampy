@@ -76,6 +76,7 @@ function parseWidth(value) {
 }
 
 function syncControls() {
+  setText(document.querySelector("#generated-code"), codeFor(state))
   elements.source.value = state.source
   elements.html.checked = Boolean(state.html)
   elements.clamp.value = state.clamp
@@ -112,16 +113,6 @@ function applyWidth() {
   elements.native.style.width = width
 }
 
-function applyNativeComparison() {
-  const clampValue = String(state.clamp).trim()
-  const lineCount = /^\d+$/.test(clampValue) ? Number(clampValue) : null
-  elements.native.style.display = lineCount ? "-webkit-box" : "block"
-  elements.native.style.webkitBoxOrient = lineCount ? "vertical" : "initial"
-  elements.native.style.webkitLineClamp = lineCount ? String(lineCount) : "unset"
-  elements.native.style.maxHeight = /^\d+(?:\.\d+)?px$/i.test(clampValue) ? clampValue : ""
-  elements.native.style.overflow = lineCount || /px$/i.test(clampValue) ? "hidden" : "visible"
-}
-
 function setExpanded(expanded) {
   elements.toggle.hidden = !lastResult?.didClamp
   elements.toggle.setAttribute("aria-expanded", String(Boolean(expanded)))
@@ -141,10 +132,12 @@ function renderReport(result) {
   setText(elements.reportOriginalSize, formatSize(original))
   setText(elements.reportOutputSize, output === undefined ? "—" : formatSize(output))
   setText(elements.reportOriginal, original || "(empty source)")
-  setText(elements.reportOutput, output === undefined ? "No mutated output — measurement only." : output || "(empty output)")
+  setText(elements.reportOutput, output === undefined ? "No truncated HTML returned." : output || "(empty output)")
   setText(elements.inspectorState, error ? "Engine error" : didClamp ? "Content truncated" : "Content fits")
   setText(elements.clampBadge, error ? "error" : didClamp ? "clamped" : "fits")
-  setText(elements.stageStatus, error ? "Could not render" : state.mode === "observe" ? "Observer live" : "Rendered just now")
+  setText(elements.stageStatus, error ? "Could not render" : state.mode === "observe" ? (expanded ? "Observer paused" : "Observer live") : "Rendered just now")
+  setText(document.querySelector("#observer-status"), expanded ? "Refresh to resume observation." : "Resize the preview to reflow the excerpt.")
+  document.querySelector("#observer-destroy").disabled = false
   elements.error.hidden = !error
   setText(elements.error, error)
   setExpanded(expanded)
@@ -154,7 +147,6 @@ function renderReport(result) {
 function mountEngine() {
   previewController?.destroy()
   applyWidth()
-  applyNativeComparison()
   previewController = mountPreview({
     target: elements.summary,
     native: elements.native,
@@ -166,8 +158,8 @@ function mountEngine() {
 function rerender({ announce = false } = {}) {
   syncControls()
   applyWidth()
-  applyNativeComparison()
-  previewController?.refresh()
+  if (previewController) previewController.refresh()
+  else mountEngine()
   if (announce) elements.live.textContent = "Preview updated"
 }
 
@@ -212,6 +204,7 @@ async function copyText(value, button, successMessage) {
 function wireControls() {
   elements.preset.addEventListener("change", selectPreset)
   elements.reset.addEventListener("click", () => {
+    elements.preset.selectedIndex = 0
     state = { ...presets[0].state, splitOnChars: [...presets[0].state.splitOnChars] }
     mountEngine()
     syncControls()
@@ -231,8 +224,19 @@ function wireControls() {
   elements.modeButtons.forEach((button) => {
     button.addEventListener("click", () => updateState({ mode: button.dataset.mode }))
   })
+  document.querySelector("#observer-destroy").addEventListener("click", event => {
+    previewController?.destroy()
+    previewController = null
+    event.currentTarget.disabled = true
+    elements.toggle.hidden = true
+    setText(elements.stageStatus, "Observer disconnected")
+    setText(elements.inspectorState, "Last report")
+    setText(elements.clampBadge, "restored")
+    setText(document.querySelector("#observer-status"), "Refresh or change a setting to reconnect.")
+  })
   elements.observerRefresh.addEventListener("click", () => {
-    previewController?.refresh()
+    if (previewController) previewController.refresh()
+    else mountEngine()
     elements.live.textContent = "Observer refreshed"
   })
   elements.share.addEventListener("click", () => {

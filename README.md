@@ -52,7 +52,11 @@ Pass `reportDidClamp: true` to include a `didClamp` boolean. It is `true` when C
 const { didClamp } = clamp(summary, { clamp: '2', reportDidClamp: true })
 ```
 
-The [expandable demo](demo/index.html) switches between `original` and `clamped` without calling `clamp` again.
+## Try the playground
+
+Run `pnpm dev` from the repository and open `/demo/` on the printed URL. Compare Clampy with CSS, resize multilingual examples, inspect the returned HTML, and copy the JavaScript for your settings. Shared links include the source text, so avoid sharing private content.
+
+`pnpm demo:build` creates a static playground in `dist-demo/`. Serve that directory over HTTP at the root or a subpath.
 
 ## Keep an excerpt responsive
 

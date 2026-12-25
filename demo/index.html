@@ -28,13 +28,13 @@
       <main>
         <section class="hero" aria-labelledby="page-title">
           <div class="hero-copy">
-            <p class="eyebrow"><span>01</span> TEXT BEHAVIOUR, MADE VISIBLE</p>
-            <h1 id="page-title">Trim the noise.<br><em>Keep the signal.</em></h1>
-            <p class="hero-intro">Tune a Clampy fixture in real time. Change the boundary, resize the stage, and see the exact output your interface will ship.</p>
+            <p class="eyebrow"><span>01</span> PLAYGROUND</p>
+            <h1 id="page-title">Clampy <em>playground</em></h1>
+            <p class="hero-intro">Edit the text or resize the preview to compare Clampy with native CSS.</p>
           </div>
           <div class="hero-note" aria-label="Playground capabilities">
             <span class="hero-note-index">A—01</span>
-            <p>One source.<br><strong>Two renderers.</strong><br>Zero guesswork.</p>
+            <p>Try a <strong>Unicode preset</strong> to see where words and emoji break.</p>
             <span class="hero-note-line" aria-hidden="true"></span>
           </div>
         </section>
@@ -44,7 +44,7 @@
             <div class="rail-heading">
               <div>
                 <p class="eyebrow"><span>02</span> CONFIGURE</p>
-                <h2>Fixture settings</h2>
+                <h2>Settings</h2>
               </div>
               <button class="button button-quiet button-small" id="reset-button" type="button">Reset</button>
             </div>
@@ -178,13 +178,14 @@
               </div>
               <div id="observe-strip" class="observe-strip" hidden>
                 <span class="observe-pulse" aria-hidden="true"></span>
-                <span><strong>Observer connected.</strong> Resize the stage or change the source to trigger a fresh report.</span>
+                <span id="observer-status">Resize the preview to reflow the excerpt.</span>
+                <button id="observer-destroy" class="button button-quiet button-small" type="button">Destroy</button>
                 <button id="observer-refresh" class="button button-quiet button-small" type="button">Refresh now</button>
               </div>
             </div>
 
             <div class="stage-actions">
-              <div class="stage-actions-note"><span class="keycap">⌘</span><span>Everything here is copyable.</span></div>
+              <div class="stage-actions-note">Shared links include your source text.</div>
               <div class="action-buttons">
                 <button id="share-button" class="button button-secondary" type="button">Copy share link</button>
                 <button id="copy-code-button" class="button button-primary" type="button">Copy JS</button>
@@ -206,6 +207,7 @@
                 <div class="report-preview"><span class="report-label">Original</span><pre id="report-original">Waiting for a run…</pre></div>
                 <div class="report-preview"><span class="report-label">Clamped output</span><pre id="report-output">Waiting for a run…</pre></div>
               </div>
+              <details class="report-preview"><summary>Generated JavaScript</summary><pre id="generated-code"></pre></details>
               <p id="error-report" class="error-report" role="alert" hidden></p>
             </section>
           </section>
