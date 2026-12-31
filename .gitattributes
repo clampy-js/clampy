@@ -1,0 +1,3 @@
+packages/clampy/demo/** text eol=lf
+packages/clampy/src/*.svg text eol=lf
+playground/** text eol=lf

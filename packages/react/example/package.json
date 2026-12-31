@@ -1,0 +1,17 @@
+{
+  "name": "@clampy-js/react-clampy-example",
+  "homepage": "https://alexandremoore.github.io/@clampy-js/react-clampy",
+  "version": "0.0.0",
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "@clampy-js/react-clampy": "file:..",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "scripts": {
+    "start": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  }
+}

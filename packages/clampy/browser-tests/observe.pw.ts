@@ -42,10 +42,10 @@ test("reflows from the full source when the width grows and shrinks", async ({ p
 
       const initial = fixture.innerHTML
       fixture.style.width = "520px"
-      await waitForReports(2)
+      await waitForReports(reports.length + 1)
       const grown = fixture.innerHTML
       fixture.style.width = "120px"
-      await waitForReports(3)
+      await waitForReports(reports.length + 1)
       const shrunk = fixture.innerHTML
       observer.disconnect()
 

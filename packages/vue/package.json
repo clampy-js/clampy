@@ -1,0 +1,54 @@
+{
+  "name": "@clampy-js/vue-clampy",
+  "description": "Vue 2 directive that clamps the content of an element by adding an ellipsis to it if the content inside is too long.",
+  "version": "1.0.7",
+  "packageManager": "pnpm@10.8.1",
+  "author": "Alexandre Moore <alexandre.moore@gmail.com>",
+  "bugs": {
+    "url": "https://github.com/clampy-js/clampy/issues"
+  },
+  "dependencies": {
+    "@clampy-js/clampy": "2.0.0"
+  },
+  "devDependencies": {
+    "@vue/test-utils": "1.3.6",
+    "jsdom": "31.3.0",
+    "vite": "8.4.5",
+    "vitest": "5.1.2",
+    "vue": "2.7.16",
+    "vue-template-compiler": "2.7.16"
+  },
+  "peerDependencies": {
+    "vue": "^2.0.0"
+  },
+  "files": [
+    "vue-clampy.js"
+  ],
+  "homepage": "https://github.com/clampy-js/vue-clampy",
+  "keywords": [
+    "clamp",
+    "ellipsis",
+    "clampy-js",
+    "clampy",
+    "vue",
+    "vue-directive",
+    "vuejs"
+  ],
+  "license": "MIT",
+  "main": "vue-clampy.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clampy-js/clampy.git",
+    "directory": "packages/vue"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite --config vite.demo.config.mjs --host",
+    "test": "vitest run",
+    "test:archive": "pnpm build && node scripts/archive-smoke.mjs",
+    "check": "pnpm test && pnpm test:archive"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

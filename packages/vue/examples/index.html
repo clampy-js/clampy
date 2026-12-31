@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Examples for vue-clampy</title>
+</head>
+
+<body>
+
+  <div id="example1">
+    <h1>Unclamped content</h1>
+    <div class="clampy">
+      <p>{{originalContent}}</p>
+    </div>
+
+    <h1>
+      Clamped content (clampy="{{clampyValue}}")
+      <button @click="decrement()">-</button>
+      <button @click="increment()">+</button>
+    </h1>
+    <div class="clampy">
+      <p v-clampy="clampyValue">{{originalContent}}</p>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+
+</body>
+
+</html>

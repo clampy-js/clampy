@@ -1,0 +1,51 @@
+{
+  "name": "clampy-js.github.io",
+  "description": "clampy-js Website ",
+  "version": "1.0.0",
+  "author": "Alexandre Moore",
+  "dependencies": {
+    "@clampy-js/clampy": "2.0.0",
+    "@fortawesome/fontawesome-svg-core": "7.3.1",
+    "@fortawesome/free-brands-svg-icons": "7.3.1",
+    "@fortawesome/react-fontawesome": "3.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "keywords": [
+    "vite",
+    "clampy",
+    "clampy-js",
+    "js",
+    "javascript",
+    "react",
+    "angular",
+    "vue",
+    "truncate",
+    "ellipsis"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "build": "vite build",
+    "develop": "vite",
+    "preview": "vite preview",
+    "format": "prettier --write '**/*.{js,jsx,json,md,css,scss,html}'",
+    "test": "pnpm build"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.4.0",
+    "prettier": "3.10.3",
+    "sass": "1.109.0",
+    "vite": "8.4.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clampy-js/clampy.git",
+    "directory": "apps/website"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25",
+    "pnpm": ">=10.8.1 <11"
+  },
+  "packageManager": "pnpm@10.8.1",
+  "private": true
+}
