@@ -1,0 +1,52 @@
+name: Website release
+on:
+  push:
+    tags: ['website-v*']
+
+permissions:
+  contents: read
+
+concurrency: website-production
+
+jobs:
+  build:
+    if: github.repository == 'clampy-js/clampy'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: node tools/release-tag.mjs "$GITHUB_REF_NAME"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "clampy-js.github.io..." --fail-if-no-match run build
+      - run: |
+          test -f apps/website/dist/index.html
+          test -f apps/website/dist/generic/index.html
+          test -f apps/website/dist/404.html
+      - uses: actions/upload-artifact@v7
+        with:
+          name: website
+          path: apps/website/dist
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: vars.PAGES_DEPLOY_ENABLED == 'true'
+    environment: website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: website
+          path: dist
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          external_repository: clampy-js/clampy-js.github.io
+          publish_branch: monorepo-pages
+          publish_dir: dist
+          deploy_key: ${{ secrets.WEBSITE_DEPLOY_KEY }}

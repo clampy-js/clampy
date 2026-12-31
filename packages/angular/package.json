@@ -1,0 +1,49 @@
+{
+  "name": "@clampy-js/ngx-clampy",
+  "version": "9.0.0",
+  "description": "Using clampy-js/clampy: Angular directive that clamps an HTML element by adding ellipsis to it if the content inside is too long.",
+  "license": "MIT",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "pnpm run build:lib",
+    "build:lib": "ng build @clampy-js/ngx-clampy && node -e \"for (const file of ['LICENSE', 'README.md']) require('node:fs').copyFileSync(file, 'dist/clampy-js/ngx-clampy/' + file)\"",
+    "build:lib:prod": "pnpm build:lib",
+    "test": "pnpm test:behavior",
+    "test:lib": "ng test @clampy-js/ngx-clampy --watch=false",
+    "test:behavior": "ng test @clampy-js/ngx-clampy --watch=false",
+    "pack:lib": "pnpm build:lib && pnpm --dir dist/clampy-js/ngx-clampy pack --pack-destination ../../.."
+  },
+  "packageManager": "pnpm@10.8.1",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/platform-browser-dynamic": "22.3.4",
+    "@clampy-js/clampy": "2.0.0",
+    "element-resize-detector": "1.2.4",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1",
+    "zone.js": "0.16.0"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler": "22.3.4",
+    "@angular/compiler-cli": "22.3.4",
+    "@types/element-resize-detector": "1.1.2",
+    "@types/node": "24.10.1",
+    "jsdom": "31.3.0",
+    "typescript": "6.0.2",
+    "vitest": "5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clampy-js/clampy.git",
+    "directory": "packages/angular"
+  },
+  "private": true
+}

@@ -37,7 +37,7 @@ In a local Chromium benchmark, clamping 2,000 words to two lines took
 **2.3 ms with native CSS**, **3.0 ms with Clampy's binary search**, and
 **2.39 s with Clampy's linear search**. Both Clampy modes returned the same
 truncated HTML. CSS clipped the display and kept the original HTML. Run
-`pnpm build && node tools/benchmark-clamp.mjs` to compare the modes on your
+`pnpm build && node packages/clampy/tools/benchmark-clamp.mjs` to compare the modes on your
 machine.
 
 ## Install and use Clampy
@@ -68,7 +68,7 @@ Compare Clampy with CSS, resize multilingual examples, inspect the returned
 HTML, and copy the JavaScript for your settings. Shared links include the
 source text, so avoid sharing private content.
 
-`pnpm demo:build` creates a static playground in `dist-demo/`. Serve that
+`pnpm demo:build` creates a static playground in `packages/clampy/dist-demo/`. Serve that
 directory over HTTP at the root or a subpath.
 
 ## Keep an excerpt responsive
@@ -133,3 +133,11 @@ When the source changes, restore the full text before clamping again. Keep the e
 
 See [Contributing](CONTRIBUTING.md) to run the demo or work on Clampy.
 
+
+## Workspace
+
+The JavaScript library lives in [packages/clampy](packages/clampy). The
+[Vue](packages/vue), [React](packages/react), [Angular](packages/angular)
+bindings and [website](apps/website) each have their own version and
+[release process](.github/RELEASING.md). See [Contributing](CONTRIBUTING.md)
+for local builds and tests.

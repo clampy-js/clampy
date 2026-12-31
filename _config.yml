@@ -2,7 +2,9 @@ theme: jekyll-theme-cayman
 exclude:
   - Gemfile
   - Gemfile.lock
-  - demo
+  - apps
+  - packages
+  - tools
   - node_modules
   - vendor/bundle/
   - vendor/cache/

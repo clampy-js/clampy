@@ -11,6 +11,10 @@ compiled
 dist/
 dist-demo/
 .vite/
-docs/
+/docs/
+/packages/clampy/docs/
 playwright-report/
 test-results/
+
+.angular/
+*.tgz

@@ -1,0 +1,8 @@
+# Project dependencies
+.cache
+node_modules
+pnpm-debug.log
+
+# Build directory
+dist
+.DS_Store

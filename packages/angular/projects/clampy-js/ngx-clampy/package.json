@@ -1,0 +1,25 @@
+{
+  "name": "@clampy-js/ngx-clampy",
+  "version": "9.0.0",
+  "description": "Using clampy-js/clampy: Angular directive that clamps an HTML element by adding ellipsis to it if the content inside is too long.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clampy-js/clampy.git",
+    "directory": "packages/angular/projects/clampy-js/ngx-clampy"
+  },
+  "author": "Alexandre Moore <alexandre.moore@gmail.com>",
+  "exports": {
+    ".": "./src/public_api.ts"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "@clampy-js/clampy": "2.0.0"
+  },
+  "peerDependencies": {
+    "@angular/common": ">=22.0.0 <23.0.0",
+    "@angular/platform-browser": ">=22.0.0 <23.0.0",
+    "@angular/core": ">=22.0.0 <23.0.0",
+    "element-resize-detector": ">=1.2.4 <2.0.0"
+  }
+}
